@@ -10,7 +10,7 @@ function staffTools(){
  if(tab===12){
   const panel=$('importPanel')
   const title=panel.querySelector('h2')
-  title.textContent=prep?'Replace imported report':'Start with a WebRezPro report'
+  title.textContent=prep?'Update saved calendar':'Start with a WebRezPro report'
   if(!prep){
    const group=document.createElement('details')
    group.className='manual'

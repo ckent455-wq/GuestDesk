@@ -12,7 +12,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  const csv='Guest Name,Room,Room Type,Adults,Children,Arrival,Departure,Rate Code,Notes,Status\nA. Sample,103,King,2,1,12/29/2026,12/31/2026,ROM,Feather free,Booked\nB. Sample,103,King,1,0,12/31/2026,1/2/2027,ROOM,Extra towels,Booked\nC. Sample,202,Suite,2,0,1/1/2027,1/3/2027,CELEB,Flowers,Booked\nD. Sample,101,Suite,2,0,1/1/2027,1/3/2027,ROM,No,Cancelled'
  await p.setInputFiles('#uploadReport',{name:'calendar.csv',mimeType:'text/csv',buffer:Buffer.from(csv)})
  await p.fill('#serviceDay','2026-12-31');await p.locator('#serviceDay').dispatchEvent('change')
- await click('Open prep list');await click('Guest calendar')
+ await click('Save to calendar');await click('Guest calendar')
  assert.equal(await p.locator('.stayLine').count(),2)
  assert.doesNotMatch(await p.innerText('#calList'),/overlap/)
  await click('Date range');await p.click('[data-date="2026-12-31"]');await click('Next month');await p.click('[data-date="2027-01-02"]')

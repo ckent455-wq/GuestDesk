@@ -8,7 +8,7 @@ calendarReset()
 const usingReport=()=>!!prep&&!cal.demo
 function calendarData(){
  if(usingReport())return prep.calendar.map(r=>({
-  ...r,guest:r.guest||'Name missing',from:r.start&&r.end?r.start:prep.day,to:r.start&&r.end?r.end:prep.day,
+  ...r,guest:r.guest||'Name missing',from:r.start&&r.end?r.start:r.service,to:r.start&&r.end?r.end:r.service,
   reference:r.id?'#'+r.id:'Report row '+r.number,requests:[],pack:r.task,partial:!r.start||!r.end
  }))
  return data.stays.map(r=>({...r,guest:data.desk.contacts[r.contact]?.name||'Name missing',
@@ -59,10 +59,10 @@ function calendarInit(){
  if(tab===13)drawCalendar()
 }
 function calendarPage(){
- return `<div class="row calendarActions"><span class="pill">${usingReport()?'WebRezPro report · This tab':'Demo reservations'}</span>
+ return `<div class="row calendarActions"><span class="pill">${usingReport()?'Saved report':'Demo reservations'}</span>
  ${prep?`<button onclick="cal.demo=!cal.demo;cal.group=0;render()">${usingReport()?'View demo':'View import'}</button>`:''}
- <button class="right" onclick="go(12);if(!prep){$('hkDay').value=cal.from;hkDraw()}">Housekeeping & upload</button><button onclick="window.print()">Print list</button></div>
- <div id="mobileMonth"></div>
+ <button class="right" onclick="if(prep)setPrepDate(cal.from);go(12);if(!prep){$('hkDay').value=cal.from;hkDraw()}">Housekeeping & upload</button><button onclick="window.print()">Print list</button></div>
+ ${usingReport()?savedSummary():''}<div id="mobileMonth"></div>
  <section class="card calReport"><div class="calInputs">
  <label>From<input type="date" id="calFrom" min="1000-01-01" max="9999-12-31" onchange="dateInput(true)"></label>
  <label>Through<input type="date" id="calTo" min="1000-01-01" max="9999-12-31" onchange="dateInput(false)"></label>
@@ -99,7 +99,7 @@ function drawCalendar(){
  <div><h3>${esc(r.guest)}</h3><small>${esc(r.reference)}</small><p>${r.start?fmt(r.start):'?'} → ${r.end?fmt(r.end):'?'}</p>
  ${status.map(t=>'<span class="pill '+(t==='Arrival'?'green':t==='Departure'?'warm':'')+'">'+t+'</span>').join(' ')||'<small>Verify dates</small>'}
  ${r.status?'<p>'+esc(r.status)+'</p>':''}</div>
- <div><b>${esc(r.rate||'Rate missing')}</b>${r.pack?'<p>Package · '+esc(r.pack)+'</p>':''}
+ <div>${usingReport()&&cal.from===cal.to?'<span class="pill '+(r.checked.includes(cal.from)?'green':'warm')+'">'+(r.checked.includes(cal.from)?'Prep complete':'Prep unchecked')+'</span><br>':''}<b>${esc(r.rate||'Rate missing')}</b>${r.pack?'<p>Package · '+esc(r.pack)+'</p>':''}
  ${r.requests.map(t=>'<p>'+esc(t)+'</p>').join('')}
  ${r.notes?'<p class="calNotes">'+esc(r.notes)+'</p>':!r.pack&&!r.requests.length?'<small> No notes or extras recorded</small>':''}
  ${!usingReport()?`<div><button class="link" onclick="contact(${r.contact})">Profile</button> <button class="link" onclick="edit(${r.id})">Edit stay</button></div>`:''}</div></article>`

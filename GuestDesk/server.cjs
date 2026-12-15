@@ -11,8 +11,9 @@ fs.mkdirSync(dir,{recursive:true})
 const db=new DatabaseSync(path.join(dir,'pilot.sqlite'))
 db.exec("CREATE TABLE IF NOT EXISTS requests (id INTEGER PRIMARY KEY, session TEXT, requestKey TEXT, kind TEXT, body TEXT, status TEXT, reply TEXT, created INTEGER, UNIQUE(session,requestKey))")
 db.prepare('DELETE FROM requests WHERE created<?').run(Date.now()-7*86400000)
+db.exec("CREATE TABLE IF NOT EXISTS calendar_store (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, payload TEXT); INSERT OR IGNORE INTO calendar_store VALUES(1,0,NULL)")
 const guestFiles=['phone.html','phone.js','base.css','desk.css','guide.js','hotel-logo.png','saint-george.jpg']
-const staffFiles=['index.html','calendar.js','desk.js','experience.js','import.js','housekeeping.js','xlsx.full.min.js','qr.js','live.js','sample-housekeeping.csv',...guestFiles]
+const staffFiles=['index.html','saved-calendar.js','calendar.js','desk.js','experience.js','import.js','housekeeping.js','xlsx.full.min.js','qr.js','live.js','sample-housekeeping.csv',...guestFiles]
 const mime={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',png:'image/png',jpg:'image/jpeg',csv:'text/csv'}
 const query='SELECT id,kind,body,status,reply,created FROM requests'
 let session=null,lastSeen=0
@@ -39,10 +40,10 @@ function authorized(req){
  const a=Buffer.from(req.headers.authorization||''),b=Buffer.from('Bearer '+session.key)
  return a.length===b.length&&timingSafeEqual(a,b)
 }
-async function read(req){
+async function read(req,max=8192){
  let body=''
  req.setEncoding('utf8')
- for await(const chunk of req){body+=chunk;if(body.length>8192)throw Error()}
+ for await(const chunk of req){body+=chunk;if(body.length>max)throw Error()}
  return JSON.parse(body)
 }
 function clean(v,max){if(typeof v!=='string'||v.length>max)throw Error();return v.trim()}
@@ -71,9 +72,19 @@ function service(staff){
     return res.end(fs.readFileSync(path.join(__dirname,file)))
    }
    if(!staff&&!authorized(req))return send(401)
-   const input=post?await read(req):{}
+   const input=post?await read(req,staff&&route==='/api/calendar'?24*1024*1024:8192):{}
    if(!staff&&!authorized(req))return send(401)
    if(staff){
+    if(route==='/api/calendar'){
+     if(!post){
+      const saved=db.prepare('SELECT revision,payload FROM calendar_store WHERE id=1').get()
+      return send(200,{revision:saved.revision,value:JSON.parse(saved.payload)})
+     }
+     if(!Number.isSafeInteger(input.revision)||input.value!==null&&(!Array.isArray(input.value?.rows)||input.value.rows.length>10000))return send(400)
+     const result=db.prepare('UPDATE calendar_store SET payload=?,revision=revision+1 WHERE id=1 AND revision=?').run(input.value===null?null:JSON.stringify(input.value),input.revision)
+     return result.changes?send(200,{revision:input.revision+1})
+      :send(409)
+    }
     if(route==='/api/health'&&!post)return send(200,{app:'GuestDesk',version})
     if(route==='/api/releases'&&!post){
      try{return send(200,await updater.check())}catch{return send(503,{error:'Cannot check GitHub Releases. Check your internet connection and try again.'})}

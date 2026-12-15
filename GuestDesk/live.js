@@ -54,7 +54,7 @@ async function checkRelease(){
   releaseInfo=info;paintUpdate()
   msg.textContent='Installed '+info.installed+' · '+(info.available?'Version '+info.latest+' is available.':'You are up to date.')
   if(info.available&&info.ready&&info.managed){
-   action.innerHTML='<p>GuestDesk will restart. Save edits and print temporary reports first. Paired phones will need a new link.</p><button class="primary" onclick="installRelease()">Update &amp; restart</button>'
+   action.innerHTML='<p>GuestDesk will restart. Save edits and finish pending imports first. Paired phones will need a new link.</p><button class="primary" onclick="installRelease()">Update &amp; restart</button>'
   }else if(info.available){
    action.innerHTML='<p>'+(info.managed?'The release is missing a signed update.':'Start GuestDesk with the Windows launcher to update automatically.')+'</p>'
   }
@@ -94,7 +94,7 @@ async function installRelease(){
 function paintUpdate(){
  const root=$('connected')?.querySelector('.live')
  if(!root||$('oneClick')||!releaseInfo?.available||!releaseInfo.ready||!releaseInfo.managed)return
- root.insertAdjacentHTML('afterbegin','<div id="oneClick" class="row item"><div><b>GuestDesk '+esc(releaseInfo.latest)+' available</b><br><small>Save changes and print temporary reports first. Phones will need a new link.</small></div><button class="primary" onclick="startUpdate()">Update &amp; restart</button></div>')
+ root.insertAdjacentHTML('afterbegin','<div id="oneClick" class="row item"><div><b>GuestDesk '+esc(releaseInfo.latest)+' available</b><br><small>Save changes and finish pending imports first. Phones will need a new link.</small></div><button class="primary" onclick="startUpdate()">Update &amp; restart</button></div>')
 }
 function startUpdate(){
  if(updateInFlight)return

@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
 ;(async()=>{const b=await chromium.launch({channel:'msedge'});try{
-const p=await b.newPage({viewport:{width:375,height:812}});p.setDefaultTimeout(2500);p.on('pageerror',e=>{throw e})
+const p=await b.newPage({viewport:{width:375,height:812}});p.setDefaultTimeout(9000);p.on('pageerror',e=>{throw e})
 const click=t=>p.getByRole('button',{name:t,exact:true}).first().click()
 await p.goto(require('url').pathToFileURL(process.cwd()+'/GuestDesk/index.html').href+'#guest')
 assert.equal(await p.locator('main').isVisible(),false)
@@ -13,7 +13,7 @@ await click('Explore');assert.equal(await p.locator('#guestPortal a[href*="maps"
 await click('Return to staff');await p.waitForSelector('main')
 assert(await p.evaluate(()=>data.inbox.slice(0,3).some(x=>x[2].includes('Extra towels'))))
 await p.screenshot({path:process.env.TEMP+'/staff-m.png'})
-await p.locator('.fast button').filter({hasText:'Housekeeping'}).click();await click('Try sample');await click('Open prep list');await p.check('.hkRow input >> nth=0')
+await p.locator('.fast button').filter({hasText:'Housekeeping'}).click();await click('Try sample');await click('Save to calendar');await p.check('.hkRow input >> nth=0');await p.waitForFunction(()=>document.querySelector('progress')?.value===1)
 assert.equal(await p.locator('progress').getAttribute('value'),'1')
 await click('Guest view');await p.waitForSelector('#guestPortal');await click('Return to staff');await p.waitForSelector('progress')
 assert.equal(await p.locator('progress').getAttribute('value'),'1')

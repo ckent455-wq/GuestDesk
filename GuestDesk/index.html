@@ -28,11 +28,11 @@ if(!data.hotelNameUpdated){
  data.hotelNameUpdated=true
 }
 let tab=0,template=0,formIndex=0,section=0,filter=0,timer
-function save(){try{localStorage.setItem(key,JSON.stringify(data));$('foot').textContent='Sample data · Demo saved locally · Uploads temporary · No live bookings or outbound email'}catch{$('foot').textContent='Storage unavailable · Changes last until reload'}}
+function save(){try{localStorage.setItem(key,JSON.stringify(data));$('foot').textContent='Sample data · Demo saved locally · Calendar stored locally · No live bookings or outbound email'}catch{$('foot').textContent='Storage unavailable · Changes last until reload'}}
 function notify(t){$('msg').textContent=t;$('msg').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('msg').hidden=true,3200)}
 function box(title,html){$('heading').textContent=title;$('body').innerHTML=html;if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0}
 function closeBox(){activeStayKey=null;activeGuest="Jamie Park";$('modal').close()}
-function resetDemo(){box('Reset the workspace?',`<p>Replace your edits and test submissions with the initial examples?</p><button class="primary" onclick="prep=null;releaseFile();category=filter=0;calendarReset();data=seed();data.stays=sampleStays();previews.clear();section=template=formIndex=filter=0;go(0)">Reset demo</button>`)}
+function resetDemo(){box('Reset the workspace?',`<p>Reset demo content? Saved imports and daily checks will stay intact.</p><button class="primary" onclick="releaseFile();category=filter=0;calendarReset();data=seed();data.stays=sampleStays();previews.clear();section=template=formIndex=filter=0;go(0)">Reset demo</button>`)}
 function go(i){toggleMenu(false);if(frontOnly&&i!==1)return;closeBox();if(i===1)category=0;tab=i;render();window.scrollTo(0,0)}
 const openCount=()=>data.inbox.filter(x=>!x[3]).length
 function render(){releaseFile();prepareDesk();prepareHousekeeping();save();document.querySelector('nav').innerHTML=labels.map((t,i)=>`<button class="${tab===i?'active':''}" onclick="filter=0;go(${i})">${icon(i)}${t}</button>`).join('');$('view').innerHTML=(tab?'<h1>'+labels[tab]+'</h1>':'')+[home,inbox,automation,emails,forms,guest,report,bookingView,people,marketing,insights,settings,housekeeping,calendarPage][tab]();if(tab===3)preview();if(tab===5)drawPhone();if(tab===7)drawBookings();updateAlerts();finishDesk();staffTools();liveView();calendarInit()}
@@ -208,4 +208,4 @@ if(location.hash==='#guide'){tab=5;section=1}
 let lastDay=today()
 setInterval(()=>{if(lastDay!==today()){lastDay=today();updateAlerts();if(tab===7)drawBookings()}},60000)
 
-</script><script src="desk.js"></script><script src="xlsx.full.min.js"></script><script src="import.js"></script><script src="housekeeping.js"></script><script src="experience.js"></script><script src="qr.js"></script><script src="live.js"></script><script src="calendar.js"></script><script>render();syncGuest()</script></html>
+</script><script src="desk.js"></script><script src="xlsx.full.min.js"></script><script src="import.js"></script><script src="housekeeping.js"></script><script src="experience.js"></script><script src="qr.js"></script><script src="live.js"></script><script src="calendar.js"></script><script src="saved-calendar.js"></script><script>startDesk()</script></html>
