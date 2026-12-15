@@ -1,0 +1,27 @@
+name: Verify Windows release
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check release version, asset and SHA-256
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version=(Get-Content GuestDesk/package.json -Raw | ConvertFrom-Json).version
+          $tag="v$version"
+          if ($env:GITHUB_EVENT_NAME -eq 'release' -and $env:GITHUB_REF_NAME -ne $tag) {throw 'Tag and app version differ'}
+          $asset="GuestDesk-$tag-Windows-x64.zip"
+          gh release download $tag -p "$asset*"
+          if ($LASTEXITCODE -ne 0) {throw 'Missing release'}
+          if ((Get-FileHash $asset).Hash -ne ((Get-Content "$asset.sha256") -split ' ')[0]) {throw 'Checksum mismatch'}
+          Expand-Archive $asset -DestinationPath verify
+          if ((Get-Content verify/GuestDesk/package.json -Raw | ConvertFrom-Json).version -ne $version) {throw 'Package version mismatch'}
+          node --check verify/GuestDesk/server.cjs

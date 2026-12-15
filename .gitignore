@@ -1,0 +1,9 @@
+/dist/
+/index.html
+*.png
+!GuestDesk/hotel-logo.png
+*.sqlite*
+*.db
+*.zip
+.env*
+node_modules/

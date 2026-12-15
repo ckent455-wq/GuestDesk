@@ -1,0 +1,41 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),xlsx=require('./xlsx.full.min.js')
+;(async()=>{
+ const b=await chromium.launch({channel:'msedge'})
+ try{
+ const p=await b.newPage({viewport:{width:1360,height:940}})
+ p.setDefaultTimeout(3000);p.on('pageerror',e=>{throw e})
+ await p.goto(require('url').pathToFileURL(process.cwd()+'/GuestDesk/index.html').href+'#housekeeping')
+ const click=t=>p.getByText(t,{exact:true}).first().click(),upload=f=>p.setInputFiles('#uploadReport',f)
+ await upload('GuestDesk/sample-housekeeping.csv')
+ await click('Open prep list')
+ assert.equal(await p.locator('.hkRow').count(),4)
+ assert.match(await p.innerText('#hkResults'),/Birthday card\s+Leave on desk/)
+ assert.match(await p.innerText('#hkResults'),/Romance package/)
+ await p.screenshot({path:'GuestDesk/import-preview.png',fullPage:true})
+ await p.selectOption('#prepRate','1');assert.equal(await p.locator('.hkRow').count(),1)
+ await p.check('.hkRow input')
+ await p.locator('nav button').first().click();await click('Housekeeping')
+ assert(await p.locator('.hkRow input').first().isChecked())
+ assert(!(await p.evaluate(()=>JSON.stringify(localStorage))).includes('Leave on desk'))
+ await click('Clear report');await click('Clear list')
+ for(const bookType of ['xlsx','xls']){
+ const wb=xlsx.utils.book_new(),r=['201','ROM','Review <b>special</b>','12/14/2026','12/16/2026']
+ xlsx.utils.book_append_sheet(wb,xlsx.utils.aoa_to_sheet([['Housekeeping report'],['Unit #','Rate Code','Res Notes','Check In','Check Out'],r,r,['202','ROM','','12/01/2026','12/03/2026']]),'Rooms')
+ await upload({name:'test.'+bookType,mimeType:'application/octet-stream',buffer:Buffer.from(xlsx.write(wb,{type:'array',bookType}))})
+ await p.fill('#serviceDay','2026-12-14');await p.locator('#serviceDay').dispatchEvent('change')
+ assert.match(await p.innerText('#previewReport'),/2 excluded/)
+ await click('Open prep list')
+ assert.equal(await p.locator('.hkRow').count(),1)
+ assert.match(await p.innerText('.hkRow'),/Review <b>special/)
+ }
+ await p.setViewportSize({width:360,height:800});assert.equal(await p.evaluate(()=>document.body.scrollWidth),360)
+ await p.reload();assert.equal(await p.locator('#prepRate').count(),0)
+ await click('Try sample');await p.waitForSelector('#col0',{state:'attached'})
+ assert.equal(await p.evaluate(()=>document.body.scrollWidth),360)
+ await click('Manage rate types');await click('Add rate type')
+ await p.fill('#codeInput','UNKNOWN');await p.fill('#nameInput','Test rate');await p.fill('#packInput','Demo box');await click('Save rate')
+ await click('Open prep list');assert.match(await p.innerText('#hkResults'),/Demo box/)
+ console.log('Import checks passed')
+ }finally{await b.close()}
+})()
+

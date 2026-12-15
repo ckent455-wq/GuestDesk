@@ -1,0 +1,30 @@
+# GuestDesk 0.1.0
+
+[![Latest version](https://img.shields.io/github/v/release/ckent455-wq/GuestDesk)](https://github.com/ckent455-wq/GuestDesk/releases/latest) · [Download latest release](https://github.com/ckent455-wq/GuestDesk/releases/latest)
+
+A Windows x64 test build for guest service and housekeeping. This independent pilot uses fictional stays. It is not a production front desk, reservation system or official hotel channel.
+
+## Try a phone and computer
+
+1. Download the **Windows x64 ZIP** on the computer from [Releases](https://github.com/ckent455-wq/GuestDesk/releases/latest). Extract all files. Double-click **Start GuestDesk.cmd**. Keep the window open. If needed, open http://127.0.0.1:4317/ on that computer.
+2. Use a trusted home Wi-Fi network. Put the phone on the same Wi-Fi as the computer. On the computer choose **Connect phone**, then **Create QR code**. Scan it with the phone camera. The phone needs only a browser.
+3. On the phone select **Request service**, **Extra towels**, then **Send to desk**. The connected requests section on the computer refreshes every few seconds. Choose **Reply / update**, enter a reply and change the status. Keep the guest tab open to see the response.
+4. Use **Connect phone → End link** after the test. Close the server window to stop. The guest link expires after eight hours or a restart. A new link starts a separate test stay. Anyone with a link can see its requests.
+
+The staff server listens only on loopback. The phone server uses TCP 4318 on a private IPv4 network interface. If pairing fails, check the computer is awake, the phone is on Wi-Fi, the network allows devices to communicate, and local policy permits the app. Avoid public networks, router port forwarding or disabling firewalls. The connection is plain HTTP. Use fake data only.
+
+## Updates
+
+Select **Updates** in the running dashboard to check GitHub Releases. Download and extract the new ZIP into a fresh folder. Close the old server window before starting the new one. Scan a fresh QR code. No update installs automatically.
+
+## Scope
+
+Only the paired room 104 pilot requests, replies and statuses use the local SQLite backend. The computer shows the most recent 100 items. Closing a link does not delete staff history. Requests older than seven days are removed at startup. Data is stored under %LOCALAPPDATA%/GuestDeskPilot. With the server stopped, deleting that folder permanently clears test history. The guest device has no staff routes. The other dashboard tools and Guest view are simulations using browser storage. Uploaded reports stay in memory until cleared or refreshed. Do not use actual guest records. No live WebRezPro, Expedia, SMS, or email service is connected.
+
+From the source checkout, run `node verify-release.cjs` to compare versions and verify the public release download. The Actions workflow example is inactive.
+
+## Development
+
+Use Node 24.24.0 on Windows. Run node GuestDesk/server.cjs from the repository root. Run build.ps1 with PowerShell to build a ZIP. The build downloads the pinned official Windows Node distribution and verifies its SHA-256. The bundled runtime license is in runtime/LICENSE. The QR generator and SheetJS licenses are included in GuestDesk. UI tests require Playwright and Microsoft Edge.
+
+Hotel imagery belongs to its respective owners. [Logo source](https://westonirish.com/wp-content/uploads/2018/05/stgeorgelogo.png) and [exterior photo source](https://gonorthkc.com/directory/the-saint-george-hotel/). Local guide sources include [Weston Chamber](https://www.westonmo.com/play), [Missouri State Parks](https://mostateparks.com/park/weston-bend-state-park) and [ACHP](https://www.achp.gov/preserve-america/community/weston-missouri).

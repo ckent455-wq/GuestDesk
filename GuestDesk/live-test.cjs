@@ -1,0 +1,31 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{spawn}=require('node:child_process')
+const cwd=process.argv[2]||process.cwd(),dir=fs.mkdtempSync(path.join(os.tmpdir(),'guestdesk-test-'))
+const run=()=>spawn(process.argv[2]?path.join(cwd,'runtime/node.exe'):process.execPath,['GuestDesk/server.cjs'],{cwd,windowsHide:true,env:{...process.env,GUESTDESK_DATA:dir,GUESTDESK_PORT:4351},stdio:'inherit'})
+;(async()=>{
+let s=run()
+const b=await chromium.launch({channel:'msedge'})
+try{
+const p=await b.newPage(),g=await b.newPage({viewport:{width:375,height:812}})
+for(const page of [p,g]){page.setDefaultTimeout(8000);page.on('pageerror',e=>{throw e})}
+const click=(page,t)=>page.getByRole('button',{name:t,exact:true}).first().click()
+await p.goto('http://127.0.0.1:4351/')
+await click(p,'Connect phone');await click(p,'Create QR code')
+const link=await p.locator('input[aria-label="Guest link"]').inputValue()
+assert.equal(await p.locator('dialog img').count(),1)
+await click(p,'View requests')
+const origin=new URL(link).origin
+assert.equal((await fetch(origin+'/api/desk')).status,401)
+assert.equal((await fetch(origin+'/index.html')).status,404)
+await g.goto(link)
+await g.getByText(/Connected · Room/).waitFor()
+await g.getByText('Request service').click();await click(g,'Extra towels');await click(g,'Send to desk')
+await p.locator('#liveList').getByText('Extra towels').waitFor()
+await click(p,'Reply / update');await p.selectOption('#liveStatus','Completed');await p.fill('#liveReply','Delivered');await click(p,'Send update')
+await g.getByText('Delivered',{exact:false}).waitFor()
+assert.match(await g.innerText('#mine'),/Completed/)
+await click(p,'Connect phone');await click(p,'End link');await g.getByText(/Link expired/).waitFor()
+s.kill();await new Promise(r=>s.once('exit',r));s=run();await p.waitForTimeout(700)
+assert.equal((await (await fetch('http://127.0.0.1:4351/api/desk')).json()).rows[0].reply,'Delivered')
+console.log('Pair, submit, reply, expire, restart passed')
+}finally{await b.close();s.kill()}
+})()

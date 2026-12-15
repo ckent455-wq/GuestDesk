@@ -1,0 +1,116 @@
+nav{flex-shrink:0}
+aside b{margin-bottom:15px}
+nav button{padding:9px 10px;margin:1px 0}
+aside>button{flex-shrink:0}
+#deskHead{display:flex;align-items:center;gap:8px}
+#deskHead:empty{display:none}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0}
+.tabs button{border-radius:20px;padding:7px 14px}
+.toolbar{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+.toolbar>*{min-width:0;margin:0}
+.thread{border-left:3px solid #ddd5cd;padding:10px 14px;background:#faf8f6;margin:14px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.thread.note{background:#fff4dc;border-color:#b88323}
+.thread.guest{background:#fcf0f2;border-color:var(--hotel-red)}
+.taskline{display:flex;align-items:center;gap:8px;margin:9px 0;font-size:14px;color:#222}
+.taskline input,input[type=checkbox]{width:auto;margin:0;flex-shrink:0}
+dialog{overflow-wrap:anywhere}
+dialog .row>button{padding:8px 11px}
+dialog .item{padding-top:10px;margin-top:10px}
+.card pre{white-space:pre-wrap;overflow-wrap:anywhere}
+#deskResults p{white-space:pre-wrap}
+.meter{height:7px;border-radius:5px;background:#eee;margin:6px 0 18px}
+.meter div{height:100%;background:var(--hotel-red);border-radius:5px}
+@media(max-width:760px){nav button{width:auto}#deskHead{width:100%}.toolbar{grid-template-columns:1fr 1fr}.toolbar input{grid-column:1/-1}.row button{max-width:100%}header small{display:none}}
+.hkFilters,.hkRow{display:grid;gap:14px;grid-template-columns:1fr 1fr 1.2fr 1.6fr;align-items:start}
+.hkRow{grid-template-columns:1fr 1.25fr 1fr auto;padding-bottom:10px}
+.hkRow p{white-space:pre-wrap}
+.hkFilters label,.hkRow>div{min-width:0}
+.hkFilters input,.hkFilters select{padding:10px 8px;min-width:0}
+@media(max-width:1080px){.hkFilters,.hkRow{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.hkFilters,.hkRow{grid-template-columns:1fr}.hkFilters label{margin:5px 0}}
+@media print{
+ body:has(#hkResults) :is(aside,header,footer,button,.hkControls,#msg,#warning,dialog,h1){display:none!important}
+ body:has(#hkResults) main,body:has(#hkResults) .wrap,#hkResults{width:100%;max-width:none;margin:0;padding:0;border:0;box-shadow:none}
+ .hkRow{grid-template-columns:1fr 1fr 1fr;break-inside:avoid;font-size:10pt}
+}
+.reportScroll{max-height:260px;overflow:auto;margin-bottom:16px}
+#mapping,#fileStatus,.rawNote{overflow-wrap:anywhere}
+.rawNote{white-space:pre-wrap}
+#fileStatus:not(:empty){margin:12px 0;font-weight:600}
+#mapping small{display:block;margin:10px 0}
+#view .card a{color:var(--hotel-red)}
+@media print{body:has(#hkResults) .hkRow{grid-template-columns:1fr 1.2fr 1.4fr auto}}
+.fast,.guestTabs,.guestBottom,.demoStrip{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fast{width:92%;max-width:1200px;margin:16px auto 0}
+.fast button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px}
+.fast button:last-child{margin-left:auto;color:var(--hotel-red)}
+.manual{margin-top:20px}
+.manual>summary,#advancedCols summary{padding:12px 0;color:var(--hotel-red)}
+#hkResults progress{display:block;width:100%;margin:12px 0 4px;accent-color:#23654e}
+#hkResults .taskline{min-height:44px;cursor:pointer}
+#hkResults .taskline input{height:22px;width:22px}
+.guestOnly>main,.guestOnly>aside{display:none}
+.guestOnly{background:#f8f5f1}
+.demoStrip{padding:8px 4%;background:#242221;color:white;justify-content:center;font-size:13px}
+.demoStrip button{color:white;border-color:#857e7b;background:transparent;padding:6px 10px}
+.guestWrap{width:92%;max-width:720px;margin:18px auto}
+.guestWrap>.hotel-logo{width:205px;margin:0 auto 14px;mix-blend-mode:multiply}
+.guestTabs,.guestBottom{justify-content:center;margin-bottom:16px}
+.guestWrap button,.guestOnly dialog button{min-height:46px}
+.guestWrap button{overflow-wrap:anywhere;max-width:100%}
+.guestWrap .selected:hover,.serviceChoices .selected:hover,.selected:hover{background:#222}
+.welcomePhoto{background:linear-gradient(transparent 28%,#130803ba),url(saint-george.jpg) center 56%/cover;display:flex;align-items:flex-end;min-height:190px;border-radius:18px;padding:18px;color:white}
+.welcomePhoto h1,.guestWrap h2{font:normal 30px/1.15 Georgia,serif;letter-spacing:-.3px}
+.guestActions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.guestActions button{display:grid;gap:4px;padding:16px;text-align:left;font-size:16px;line-height:1.35;border-color:#e4ddd7}
+.guestActions svg{color:var(--hotel-red);margin-bottom:5px;width:23px;height:23px}
+.guestActions small{font-weight:400}
+.guestWrap .guide{margin:18px 0 0}
+.guestBottom{margin-top:20px}
+.guestOnly dialog textarea{font-size:16px}
+.guestOnly dialog .primary{width:100%}
+@media(max-width:760px){
+.fast{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:10px}
+.fast button,.fast button:last-child{display:flex;flex-direction:column;width:100%;padding:8px 1px;gap:4px;font-size:11px;min-width:0}
+.fast button:nth-child(3){font-size:10px}
+.guestTabs button{padding:9px 12px}
+.welcomePhoto{min-height:142px}
+.guestActions{gap:8px}
+.guestActions button{padding:12px;font-size:15px}
+.guestWrap .hotel-logo{width:166px}
+.welcomePhoto h1{font-size:26px}
+input,textarea,select{font-size:16px}
+}
+@media(max-width:395px){.fast button{overflow-wrap:anywhere}.fast{grid-template-columns:.8fr 1fr 1.25fr .85fr 1fr}}
+@media print{#shortcuts,.manual>summary{display:none}}
+function toggleMenu(open=!document.body.classList.contains('menuOpen')){
+ document.body.classList.toggle('menuOpen',open)
+ document.querySelector('#menuToggle button').setAttribute('aria-expanded',String(open))
+}
+@ | Add-Content -Encoding utf8 GuestDesk/experience.js
+@'
+#menuToggle{display:none}
+#view:has(#mapping:not(:empty)) .manual{display:none}
+@media(max-width:760px){
+ body:not(.guestOnly) aside{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:6px 14px}
+ aside b{margin:0}
+ #menuToggle{display:block}
+ #menuToggle button{background:#282828;color:white;border-color:#444;padding:9px 15px}
+ body:not(.menuOpen) nav,body:not(.menuOpen) aside>button,body:not(.menuOpen) #runTest,body:not(.menuOpen) header:has(#deskHead:empty){display:none}
+ body.menuOpen nav{display:grid;grid-template-columns:1fr 1fr;width:100%;margin:12px 0}
+ body.menuOpen nav button{font-size:13px;min-height:44px;white-space:normal}
+ body.menuOpen aside>button{position:static;width:auto}
+ #warning .row{margin-top:10px;padding:12px 14px;gap:4px}
+ #warning .row button{background:transparent;border:none;text-decoration:underline;margin:0;padding:4px 0}
+ .hero img{height:120px}
+ .hero button{margin-top:12px}
+ .hero h1{font-size:26px}
+ .fast{margin-top:12px}
+ .fast button:nth-child(3){font-size:11px}
+}
+@media print{#menuToggle{display:none}}
+.live{width:92%;max-width:1200px;margin:14px auto;padding:14px 18px;border-left:4px solid var(--hotel-red)}
+.live .item>div{min-width:0}
+dialog img{max-width:100%;height:auto}
+#liveList{max-height:420px;overflow:auto}
+@media print{#connected{display:none}}
