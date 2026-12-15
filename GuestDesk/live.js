@@ -3,8 +3,8 @@ let currentDesk=null,liveSequence=0,lastDisplay='',deskProblem=false
 function liveView(){
  const root=$('connected')
  if(!deskServer||frontOnly){root.innerHTML='';return}
- root.innerHTML='<section class="card live"><div class="row"><b id="wifiState" role="status">Connecting…</b><button class="right" onclick="pairBox()">Connect phone</button><button onclick="checkRelease()">Updates</button></div><div id="liveList"></div></section>'
- lastDisplay='';paintLive()
+ root.innerHTML='<section class="card live"><div class="row"><b id="wifiState" role="status">Connecting…</b><button class="right" onclick="pairBox()">Connect phone</button><button id="updateButton" onclick="checkRelease()">Updates</button></div><div id="liveList"></div></section>'
+ lastDisplay='';paintLive();paintUpdate()
 }
 function paintLive(){
  if(!$('wifiState'))return
@@ -39,23 +39,73 @@ function respondLive(id){
  box('Room 104 · '+x.kind,`<div class="thread">${esc(x.body)}</div><form id="liveForm"><label>Status<select id="liveStatus">${['Received','In progress','Completed','Declined'].map(t=>'<option '+(x.status===t?'selected':'')+'>'+t+'</option>').join('')}</select></label><label>Reply shown on the phone<textarea maxlength="1200" id="liveReply">${esc(x.reply)}</textarea></label><p id="liveError"></p><button class="primary">Send update</button></form>`)
  $('liveForm').onsubmit=async e=>{e.preventDefault();if(await liveCall('update',{id,status:$('liveStatus').value,reply:$('liveReply').value})){closeBox();notify('Updated guest request')}else $('liveError').textContent='Not saved. Check the server.'}
 }
-function newer(a,b){
- const parts=a.split('.').map(Number),old=b.split('.').map(Number)
- for(let i=0;i<3;i++)if(parts[i]!==old[i])return parts[i]>old[i]
- return false
+let updateInFlight=false,releaseInfo=null
+async function releaseAPI(route,body){
+ const response=await fetch('/api/'+route,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15000)})
+ if(!response.ok)throw Error('Request failed')
+ return response.json()
 }
 async function checkRelease(){
- const version=currentDesk?.version
- box('GuestDesk updates','<p id="releaseMsg">Checking GitHub Releases…</p><a target="_blank" rel="noopener" href="'+releaseHome+'/latest">View latest release</a>')
- const msg=$('releaseMsg')
+ if(updateInFlight)return
+ box('GuestDesk updates','<p id="releaseMsg">Checking GitHub Releases…</p><div id="releaseAction"></div><p><a target="_blank" rel="noopener" href="'+releaseHome+'/latest">View release notes</a></p>')
+ const msg=$('releaseMsg'),action=$('releaseAction')
  try{
- const r=await fetch('https://api.github.com/repos/ckent455-wq/GuestDesk/releases/latest',{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(8000)})
- if(!r.ok||!version)throw Error()
- const rel=await r.json(),v=rel.tag_name.slice(1)
- if(!/^\d+\.\d+\.\d+$/.test(v))throw Error()
- msg.textContent='Installed '+version+' · '+(newer(v,version)?'Version '+v+' is available. Extract it into a new folder and close the old server before starting.':'You are up to date.')
- const file='GuestDesk-v'+v+'-Windows-x64.zip'
- if(newer(v,version)&&rel.assets.some(a=>a.name===file))msg.insertAdjacentHTML('afterend','<p><a href="'+releaseHome+'/download/v'+v+'/'+file+'">Download Windows update</a></p>')
- }catch{msg.textContent='Could not check automatically. Open GitHub Releases to compare versions.'}
+  const info=await releaseAPI('releases')
+  releaseInfo=info;paintUpdate()
+  msg.textContent='Installed '+info.installed+' · '+(info.available?'Version '+info.latest+' is available.':'You are up to date.')
+  if(info.available&&info.ready&&info.managed){
+   action.innerHTML='<p>GuestDesk will restart. Save edits and print temporary reports first. Paired phones will need a new link.</p><button class="primary" onclick="installRelease()">Update &amp; restart</button>'
+  }else if(info.available){
+   action.innerHTML='<p>'+(info.managed?'The release is missing a signed update.':'Start GuestDesk with the Windows launcher to update automatically.')+'</p>'
+  }
+ }catch{msg.textContent='Could not check GitHub. Check your internet connection and try again.'}
 }
-if(deskServer){liveCall();setInterval(()=>{if(!document.hidden)liveCall()},2500)}
+async function installRelease(){
+ if(updateInFlight||!releaseInfo)return
+ const msg=$('releaseMsg'),v=releaseInfo.latest
+ updateInFlight=true
+ $('releaseAction').replaceChildren()
+ msg.textContent='Starting update… Keep the server window open.'
+ const modal=$('modal')
+ const block=e=>e.preventDefault()
+ modal.addEventListener('cancel',block)
+ const close=modal.querySelector('button')
+ close.disabled=true
+ try{
+  await releaseAPI('upgrade',{version:v})
+  let restarting=false
+  const deadline=Date.now()+200000
+  while(Date.now()<deadline){
+   await new Promise(resolve=>setTimeout(resolve,800))
+   let d
+   try{d=await releaseAPI('upgrade')}catch{msg.textContent='Waiting for GuestDesk to restart…';continue}
+   if(d.version===v){location.reload();return}
+   if(!d.updating){
+    msg.textContent=d.updateStatus||(restarting?'The new version did not start. GuestDesk restored your previous version.':'The update did not finish. Check the startup log.')
+    return
+   }
+   if(d.updateStatus.startsWith('Restarting'))restarting=true
+   msg.textContent=d.updateStatus+' Keep this window open.'
+  }
+  msg.textContent='GuestDesk has not reconnected. Reopen the desktop shortcut and check the startup log.'
+ }catch{msg.textContent='Could not start the update. Check that GuestDesk is running and try again.'}
+ finally{close.disabled=false;modal.removeEventListener('cancel',block);updateInFlight=false}
+}
+function paintUpdate(){
+ const root=$('connected')?.querySelector('.live')
+ if(!root||$('oneClick')||!releaseInfo?.available||!releaseInfo.ready||!releaseInfo.managed)return
+ root.insertAdjacentHTML('afterbegin','<div id="oneClick" class="row item"><div><b>GuestDesk '+esc(releaseInfo.latest)+' available</b><br><small>Save changes and print temporary reports first. Phones will need a new link.</small></div><button class="primary" onclick="startUpdate()">Update &amp; restart</button></div>')
+}
+function startUpdate(){
+ if(updateInFlight)return
+ box('Updating GuestDesk','<p id="releaseMsg" role="status"></p><div id="releaseAction"></div>')
+ installRelease()
+}
+async function offerRelease(){
+ try{
+  const info=await releaseAPI('releases')
+  releaseInfo=info;paintUpdate()
+ }catch{}
+}
+if(deskServer){liveCall();setTimeout(offerRelease,1500);setInterval(()=>{if(!document.hidden)liveCall()},2500)}
+

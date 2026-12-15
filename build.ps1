@@ -11,9 +11,20 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive=[IO.Compression.ZipFile]::OpenRead($file)
 try{foreach($item in 'node.exe','LICENSE'){[IO.Compression.ZipFileExtensions]::ExtractToFile($archive.GetEntry("$node/$item"),"$stage/runtime/$item")}}finally{$archive.Dispose()}
 Copy-Item 'Start GuestDesk.cmd',README.md -Destination $stage
-Get-ChildItem GuestDesk -File | Where-Object {$_.Extension -in '.js','.html','.css','.jpg','.png','.csv','.txt','.json' -or $_.Name -eq 'server.cjs'} | Where-Object {$_.Name -notmatch '^(calendar-preview|housekeeping|overview|inbox|import-preview|guest-mobile)\.png$'} | Copy-Item -Destination "$stage/GuestDesk"
+Get-ChildItem GuestDesk -File | Where-Object {$_.Extension -in '.js','.html','.css','.jpg','.png','.csv','.txt','.json','.pem' -or $_.Name -in 'server.cjs','updater.cjs'} | Where-Object {$_.Name -notmatch '^(calendar-preview|housekeeping|overview|inbox|import-preview|guest-mobile)\.png$'} | Copy-Item -Destination "$stage/GuestDesk"
 New-Item -ItemType Directory -Path dist -Force | Out-Null
+$compiler=Join-Path $env:windir 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+$src=Join-Path $env:TEMP ("GuestDesk-"+[guid]::NewGuid()+".cs")
+(Get-Content Launcher.cs -Raw).Replace('BUILD_VERSION',$version)|Set-Content -Encoding UTF8 $src
+$compilerArgs=@('/nologo','/target:exe','/platform:x64','/optimize+','/r:System.Windows.Forms.dll','/r:System.Web.Extensions.dll','/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll','/r:Microsoft.CSharp.dll')
+& $compiler @compilerArgs "/out:$stage/GuestDesk.exe" $src
+if($LASTEXITCODE){throw 'Launcher build failed'}
 $zip=Join-Path $PSScriptRoot "dist/GuestDesk-v$version-Windows-x64.zip"
 Compress-Archive -Path "$stage/*" -DestinationPath $zip -Force
 (Get-FileHash $zip).Hash.ToLower()+'  '+[IO.Path]::GetFileName($zip)|Set-Content -Encoding ascii "$zip.sha256"
 Write-Output $stage
+
+$setup=Join-Path $PSScriptRoot "dist/GuestDesk-Setup-v$version-Windows-x64.exe"
+& $compiler @compilerArgs "/resource:$zip,GuestDesk.zip" "/out:$setup" $src
+if($LASTEXITCODE){throw 'Setup build failed'}
+(Get-FileHash $setup).Hash.ToLower()+'  '+[IO.Path]::GetFileName($setup)|Set-Content -Encoding ascii "$setup.sha256"

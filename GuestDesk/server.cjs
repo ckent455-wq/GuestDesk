@@ -16,6 +16,24 @@ const staffFiles=['index.html','calendar.js','desk.js','experience.js','import.j
 const mime={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',png:'image/png',jpg:'image/jpeg',csv:'text/csv'}
 const query='SELECT id,kind,body,status,reply,created FROM requests'
 let session=null,lastSeen=0
+const updater=require('./updater.cjs')
+let updating=false,updateStatus=process.env.GUESTDESK_ROLLBACK?'Update failed. GuestDesk restored the previous version. See startup.log for details.':''
+async function installUpgrade(v){
+ updating=true
+ updateStatus='Checking release…'
+ try{
+  const hash=await updater.stage(v,s=>{updateStatus=s})
+  updateStatus='Backing up requests…'
+  await require('node:sqlite').backup(db,path.join(dir,'before-update-'+version+'.sqlite'))
+  updateStatus='Restarting GuestDesk…'
+  console.log('GUESTDESK_UPGRADE '+v+' '+hash)
+  setTimeout(()=>process.exit(42),700)
+ }catch(e){
+  updating=false
+  updateStatus=e.message==='fetch failed'?'Cannot reach GitHub. Check the connection and try again.':e.message
+  if(process.env.GUESTDESK_STAGE)fs.rmSync(process.env.GUESTDESK_STAGE,{force:true})
+ }
+}
 function authorized(req){
  if(!session||session.expires<=Date.now())return false
  const a=Buffer.from(req.headers.authorization||''),b=Buffer.from('Bearer '+session.key)
@@ -56,6 +74,16 @@ function service(staff){
    const input=post?await read(req):{}
    if(!staff&&!authorized(req))return send(401)
    if(staff){
+    if(route==='/api/health'&&!post)return send(200,{app:'GuestDesk',version})
+    if(route==='/api/releases'&&!post){
+     try{return send(200,await updater.check())}catch{return send(503,{error:'Cannot check GitHub Releases. Check your internet connection and try again.'})}
+    }
+    if(route==='/api/upgrade'&&!post)return send(200,{updating,updateStatus,version})
+    if(route==='/api/upgrade'&&post){
+     if(!process.env.GUESTDESK_STAGE||updating||typeof input.version!=='string'||!updater.newer(input.version))return send(409)
+     installUpgrade(input.version)
+     return send(202,{updating:true})
+    }
     if(route==='/api/pair'&&post&&lan){
      session={id:randomBytes(16).toString('hex'),key:randomBytes(24).toString('hex'),expires:Date.now()+8*3600000}
      lastSeen=0

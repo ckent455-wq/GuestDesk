@@ -1,4 +1,4 @@
-# GuestDesk 0.2.0
+# GuestDesk 0.3.0
 
 [![Latest version](https://img.shields.io/github/v/release/ckent455-wq/GuestDesk)](https://github.com/ckent455-wq/GuestDesk/releases/latest) · [Download latest release](https://github.com/ckent455-wq/GuestDesk/releases/latest)
 
@@ -6,7 +6,7 @@ A Windows x64 test build for guest service and housekeeping. This independent pi
 
 ## Try a phone and computer
 
-1. Download the **Windows x64 ZIP** on the computer from [Releases](https://github.com/ckent455-wq/GuestDesk/releases/latest). Extract all files. Double-click **Start GuestDesk.cmd**. Keep the window open. If needed, open http://127.0.0.1:4317/ on that computer.
+1. Download **GuestDesk-Setup-v0.3.0-Windows-x64.exe** from [Releases](https://github.com/ckent455-wq/GuestDesk/releases/latest). Close any older GuestDesk server window. Run the EXE on Windows 10/11 x64 with .NET Framework 4.8. It installs under your local Windows account and opens the staff dashboard. Keep the console window open. Use the **GuestDesk Pilot** desktop shortcut to reopen it.
 2. Use a trusted home Wi-Fi network. Put the phone on the same Wi-Fi as the computer. On the computer choose **Connect phone**, then **Create QR code**. Scan it with the phone camera. The phone needs only a browser.
 3. On the phone select **Request service**, **Extra towels**, then **Send to desk**. The connected requests section on the computer refreshes every few seconds. Choose **Reply / update**, enter a reply and change the status. Keep the guest tab open to see the response.
 4. Use **Connect phone → End link** after the test. Close the server window to stop. The guest link expires after eight hours or a restart. A new link starts a separate test stay. Anyone with a link can see its requests.
@@ -21,7 +21,11 @@ Use Housekeeping to import a sample WebRezPro spreadsheet. Check column matches 
 
 ## Updates
 
-Select **Updates** in the running dashboard to check GitHub Releases. Download and extract the new ZIP into a fresh folder. Close the old server window before starting the new one. Scan a fresh QR code. No update installs automatically.
+The app checks GitHub Releases at startup. When a newer signed package is available, choose **Update & restart** on the dashboard. Save edits and print any temporary reports first. The app verifies the package signature, backs up SQLite and restarts. Reconnect phones using a new link. The previous version is retained if startup fails. The **Updates** button checks again manually.
+
+Versions 0.1.0 and 0.2.0 require the one-time Setup download. The Windows EXE is not Authenticode signed. Use the official release only. If Windows blocks it, do not disable security controls. If the browser does not open, check http://127.0.0.1:4317/ and %LOCALAPPDATA%/GuestDeskPilot/startup.log. If no log exists, record the Windows error and check the machine is Windows x64.
+
+Development runs started with node directly are check-only. Release builders need the existing private Ed25519 key outside the checkout. Run node sign-release.cjs after building to sign the ZIP. Back up the signing key securely. Do not replace the public key when publishing an update.
 
 ## Scope
 
