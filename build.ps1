@@ -11,7 +11,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive=[IO.Compression.ZipFile]::OpenRead($file)
 try{foreach($item in 'node.exe','LICENSE'){[IO.Compression.ZipFileExtensions]::ExtractToFile($archive.GetEntry("$node/$item"),"$stage/runtime/$item")}}finally{$archive.Dispose()}
 Copy-Item 'Start GuestDesk.cmd',README.md -Destination $stage
-Get-ChildItem GuestDesk -File | Where-Object {$_.Extension -in '.js','.html','.css','.jpg','.png','.csv','.txt','.json' -or $_.Name -eq 'server.cjs'} | Where-Object {$_.Name -notmatch '^(housekeeping|overview|inbox|import-preview|guest-mobile)\.png$'} | Copy-Item -Destination "$stage/GuestDesk"
+Get-ChildItem GuestDesk -File | Where-Object {$_.Extension -in '.js','.html','.css','.jpg','.png','.csv','.txt','.json' -or $_.Name -eq 'server.cjs'} | Where-Object {$_.Name -notmatch '^(calendar-preview|housekeeping|overview|inbox|import-preview|guest-mobile)\.png$'} | Copy-Item -Destination "$stage/GuestDesk"
 New-Item -ItemType Directory -Path dist -Force | Out-Null
 $zip=Join-Path $PSScriptRoot "dist/GuestDesk-v$version-Windows-x64.zip"
 Compress-Archive -Path "$stage/*" -DestinationPath $zip -Force

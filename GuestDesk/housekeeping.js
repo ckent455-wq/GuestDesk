@@ -15,10 +15,10 @@ function rateText(r){
 }
 const hkRequests=r=>data.inbox.filter(x=>meta(x).stayKey===r.uid&&typeOf(x)===1)
 function hkFields(r){
- return `<label>Rate type<select id="stayRate">${picks(['Unassigned rate',...data.rates.map(a=>a.slice(0,2).join(' · '))],r.rate||0)}</select></label>
+ return `<label>Room type<input id="unitType" maxlength="90" placeholder="e.g. King suite" value="${esc(r.unitType||'')}"></label><label>Guests in room<input id="partySize" type="number" min="1" max="99" value="${esc(r.partySize||'')}"></label><label>Rate type<select id="stayRate">${picks(['Unassigned rate',...data.rates.map(a=>a.slice(0,2).join(' · '))],r.rate||0)}</select></label>
  <label>Reservation notes · staff only, printed on housekeeping report<textarea id="stayNotes" placeholder="e.g. Extra pillows before arrival" maxlength="1600">${esc(r.notes||'')}</textarea></label>`
 }
-function hkRead(r){r.rate=+$('stayRate').value;r.notes=$('stayNotes').value.trim()}
+function hkRead(r){r.unitType=$('unitType').value.trim();r.partySize=$('partySize').value;r.rate=+$('stayRate').value;r.notes=$('stayNotes').value.trim()}
 function housekeeping(){
  if(prep)return importPanel()+prepView()
  return importPanel()+`<section class="card hkControls"><div class="row"><h2>Housekeeping report</h2><button class="right" onclick="rateList()">Manage rate types</button><button class="primary" onclick="window.print()">Print report</button></div>

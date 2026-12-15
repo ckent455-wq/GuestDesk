@@ -12,7 +12,7 @@ const db=new DatabaseSync(path.join(dir,'pilot.sqlite'))
 db.exec("CREATE TABLE IF NOT EXISTS requests (id INTEGER PRIMARY KEY, session TEXT, requestKey TEXT, kind TEXT, body TEXT, status TEXT, reply TEXT, created INTEGER, UNIQUE(session,requestKey))")
 db.prepare('DELETE FROM requests WHERE created<?').run(Date.now()-7*86400000)
 const guestFiles=['phone.html','phone.js','base.css','desk.css','guide.js','hotel-logo.png','saint-george.jpg']
-const staffFiles=['index.html','desk.js','experience.js','import.js','housekeeping.js','xlsx.full.min.js','qr.js','live.js','sample-housekeeping.csv',...guestFiles]
+const staffFiles=['index.html','calendar.js','desk.js','experience.js','import.js','housekeeping.js','xlsx.full.min.js','qr.js','live.js','sample-housekeeping.csv',...guestFiles]
 const mime={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',png:'image/png',jpg:'image/jpeg',csv:'text/csv'}
 const query='SELECT id,kind,body,status,reply,created FROM requests'
 let session=null,lastSeen=0

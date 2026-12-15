@@ -41,7 +41,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  await fill('hkDay',await p.evaluate(()=>data.stays[0].end));assert.match(await p.innerText('.hkRow'),/Departure/)
  await nav(8);await fill('guestSearch','WKND');await click('Profile');await click('Guest page');assert.doesNotMatch(await p.innerText('dialog'),/Extra pillows/);await close()
  await p.setViewportSize({width:360,height:800})
- for(let i=0;i<13;i++){await nav(i);assert.equal(await p.evaluate(()=>document.body.scrollWidth),360,'tab '+i)}
+ for(let i=0;i<14;i++){await nav(i);assert.equal(await p.evaluate(()=>document.body.scrollWidth),360,'tab '+i)}
  await nav(1);await click('Details');assert(await p.locator('dialog').evaluate(e=>e.scrollWidth<=e.clientWidth));await close()
  console.log('Desk workflows passed')
  }finally{await b.close()}

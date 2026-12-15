@@ -13,7 +13,7 @@ await p.screenshot({path:'GuestDesk/overview.png'})
 const click=t=>p.getByText(t,{exact:true}).first().click(), nav=async i=>{if(!await p.locator('nav').isVisible())await p.click('#menuToggle button');await p.locator('nav button').nth(i).click()}
 await click('Review alerts →')
 assert.equal(await p.locator('.alert').count(),1)
-await p.click('summary');await click('Check email');assert.match(await p.innerText('#result'),/SMS preview/);await click('Check email');assert.match(await p.innerText('#result'),/Duplicate/)
+await p.click('#view summary');await click('Check email');assert.match(await p.innerText('#result'),/SMS preview/);await click('Check email');assert.match(await p.innerText('#result'),/Duplicate/)
 await click('Review stay');await p.fill('#end',await p.evaluate(()=>data.stays[1].start));await click('Save demo stay')
 assert.equal(await p.locator('.alert').count(),0)
 await p.reload();assert.equal(await p.innerText('#warning'),'')

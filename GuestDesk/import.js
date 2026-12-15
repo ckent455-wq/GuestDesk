@@ -6,8 +6,16 @@ const importFields=[
  ['Arrival','arrival|check in|arrival date|check in date|arrive|checkin'],
  ['Departure','departure|check out|departure date|check out date|depart|checkout'],
  ['Status','status|booking status|reservation status|stay status|guest status'],
- ['Reservation ID','reservation id|reservation number|reservation no|confirmation number|confirmation no|booking id|folio']
+ ['Reservation ID','reservation id|reservation number|reservation no|confirmation number|confirmation no|booking id|folio'],
+ ['Guest name','guest name|primary guest|guest|name|full name|reservation name|registered guest'],
+ ['First name','first name|guest first name|given name'],
+ ['Last name','last name|guest last name|surname'],
+ ['Room type','room type|unit type|accommodation|accommodation type|room category'],
+ ['Guests','guests|guest count|number of guests|party size|occupants|pax'],
+ ['Adults','adults|adult count'],
+ ['Children','children|kids|child count']
 ]
+let calendarImport=[]
 let workbook=null,tableRows=[],pendingRows=[],prep=null,importSerial=0
 const cleanCell=s=>String(s??'').trim()
 const cleanKey=s=>cleanCell(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
@@ -18,7 +26,7 @@ function importPanel(){
  <div id="fileStatus" role="status"></div><div id="mapping"></div></section>`
 }
 function releaseFile(){
- importSerial++;workbook=null;tableRows=[];pendingRows=[]
+ calendarImport=[];importSerial++;workbook=null;tableRows=[];pendingRows=[]
  if($('mapping')){$('mapping').innerHTML='';$('fileStatus').textContent=''}
 }
 function importError(message){$('fileStatus').textContent=message}
@@ -90,23 +98,24 @@ function rateMatch(rate){
  return code||(matches.length===1?matches[0]:null)
 }
 function previewReport(){
+ calendarImport=[]
  pendingRows=[]
  const area=$('previewReport'),day=$('serviceDay').value
  if(!$('col0'))return
  const cols=importFields.map((_,i)=>+$('col'+i).value-1),used=cols.filter(n=>n>=0)
- if(!day||cols[0]<0||cols.slice(1,4).every(n=>n<0)||new Set(used).size!==used.length){
-  area.textContent='Select a date, a room column and at least one of rate type, notes or package. Use each column once.';return
+ if(!day||cols[0]<0||cols.slice(1).every(n=>n<0)||new Set(used).size!==used.length){
+  area.textContent='Select a date, a room column and at least one other reservation field. Use each column once.';return
  }
  const excluded=[],unknown=new Set(),seen=new Set()
  tableRows.slice(+$('firstRow').value).forEach((row,j)=>{
-  const cells=cols.map(c=>row[c]||''),[room,rate,notes,pkg,arrival,departure,status,id]=cells
+  const cells=cols.map(c=>row[c]||''),[room,rate,notes,pkg,arrival,departure,status,id,full,first,last,unitType,partySize,adults,children]=cells
   if(!cells.some(Boolean))return
   const number=+$('firstRow').value+j+1,start=reportDate(arrival),end=reportDate(departure)
   const omit=reason=>excluded.push('Row '+number+' · '+reason)
-  if(!room||/^(grand )?(sub)?total(s)?\b/i.test(room))return omit('No room or summary row')
+  if((!room&&!full&&!first&&!last&&!id)||/^(grand )?(sub)?total(s)?\b/i.test(room))return omit('No room or summary row')
   if(/cancel|no[ -]?show|void/i.test(status))return omit('Inactive reservation')
   if(start==='?'||end==='?'||start&&end&&start>end)return omit('Check dates: '+arrival+' – '+departure)
-  if(start&&day<start||end&&day>end)return omit('Outside selected day')
+
   const signature=JSON.stringify(cells)
   if(seen.has(signature))return omit('Identical mapped values, verify duplicate')
   seen.add(signature)
@@ -116,23 +125,26 @@ function previewReport(){
   const hint=data.rates.filter(r=>r[2]&&notes.toLowerCase().includes(r[2].toLowerCase())).map(r=>r[2])
   const state=end===day||/depart|check[ -]?out/i.test(status)?'Departure':start===day||/arrival|arriving/i.test(status)?'Arrival':start&&day>start||/stay[ -]?over|in[ -]?house/i.test(status)?'Stayover':'Verify timing'
   const task=[...new Set([included,pkg].filter(Boolean))].join(' + ')
-  pendingRows.push({room,rate,notes,pkg,arrival,departure,status,id,state,task,hint,number,unmapped:!match,review:!!(notes||!match||pkg||state!=='Arrival'),done:false})
+  const record={guest:full||[first,last].filter(Boolean).join(" "),unitType,partySize:partySize||[adults&&adults+(adults==="1"?" adult":" adults"),children&&children!=="0"&&children+(children==="1"?" child":" children")].filter(Boolean).join(", "),start,end,room,rate,notes,pkg,arrival,departure,status,id,state,task,hint,number,unmapped:!match,review:!!(notes||!match||pkg||state!=='Arrival'),done:false}
+  if(start&&end||(!start||start<=day)&&(!end||end>=day))calendarImport.push(record)
+  if(start&&day<start||end&&day>end)return omit("Outside selected day")
+  pendingRows.push(record)
  })
  pendingRows.sort((a,b)=>a.room.localeCompare(b.room,'en',{numeric:true}))
  area.innerHTML=`<p class="muted">${[0,1,2].map(k=>importFields[k][0]+': '+esc($('col'+k).selectedOptions[0].textContent)).join(' · ')}</p><h3>Preview · ${pendingRows.length} rows for ${fmt(day)}</h3>
  ${unknown.size?'<p class="danger">Unmapped rates: '+esc([...unknown].join(', '))+'. Use Manage rate types to define their packages, then refresh this preview.</p>':''}
  ${excluded.length?`<details><summary>${excluded.length} excluded rows · Review reasons</summary>${excluded.map(x=>'<p>'+esc(x)+'</p>').join('')}</details>`:''}
- <div class="reportScroll">${pendingRows.map(r=>`<div class="item"><b>Room ${esc(r.room)} · ${esc(r.rate||'No rate')} · ${r.state}</b><p>${esc(r.task||(r.unmapped?'Verify rate':'No included package'))}</p><p class="rawNote">${esc(r.notes)}</p></div>`).join('')}</div>
- <div class="row"><button onclick="previewReport()">Refresh preview</button><button onclick="rateList()">Manage rate types</button>${pendingRows.length?'<button class="primary" onclick="useReport()">Open prep list</button>':''}</div>
- <small>Opening replaces only the previous imported list. Demo reservations stay separate.</small>`
+ <div class="reportScroll">${pendingRows.map(r=>`<div class="item"><b>Room ${esc(r.room||"unassigned")} · ${esc(r.rate||'No rate')} · ${r.state}</b><p>${esc(r.task||(r.unmapped?'Verify rate':'No included package'))}</p><p class="rawNote">${esc(r.notes)}</p></div>`).join('')}</div>
+ <div class="row"><button onclick="previewReport()">Refresh preview</button><button onclick="rateList()">Manage rate types</button>${calendarImport.length?'<button class="primary" onclick="useReport()">Open prep list</button>':''}</div>
+ <small>Calendar keeps ${calendarImport.length} valid rows in this tab, including other dates. Rows without both dates appear on the service day only. Opening replaces only the previous imported list. Demo reservations stay separate.</small>`
 }
 function useReport(){
- if(!pendingRows.length)return
- prep={day:$('serviceDay').value,rows:pendingRows}
- releaseFile();render();window.scrollTo(0,0)
+ if(!calendarImport.length)return
+ prep={calendar:calendarImport,day:$('serviceDay').value,rows:pendingRows}
+ calendarReset(prep.day);releaseFile();render();window.scrollTo(0,0)
 }
 function prepView(){
- return `<div class="card hkControls"><div class="row"><h2>Package preparation</h2><button class="right" onclick="window.print()">Print list</button><button onclick="clearPrep()">Clear report</button></div>
+ return `<div class="card hkControls"><div class="row"><h2>Package preparation</h2><button onclick="go(13)">Guest calendar</button><button class="right" onclick="window.print()">Print list</button><button onclick="clearPrep()">Clear report</button></div>
  <p class="muted">Packages come from exact rate matches or the package column. Check notes for changes and cancellations. Confirm timing for departures and stayovers.</p>
  <div class="toolbar item"><input type="search" id="prepQuery" placeholder="Room, rate, package or note" aria-label="Search prep list" oninput="drawPrep()"><select aria-label="Preparation filter" id="prepFilter" onchange="drawPrep()"><option>All rooms</option><option>Packages & notes</option><option>Needs review</option><option>Outstanding</option><option>Completed</option></select><select aria-label="Rate type" id="prepRate" onchange="drawPrep()">${picks(['All rates',...new Set(prep.rows.map(r=>r.rate||'No rate'))],0)}</select></div></div><section id="hkResults" class="card"></section>`
 }
@@ -140,7 +152,7 @@ function drawPrep(){
  const q=$('prepQuery').value.toLowerCase().trim(),filter=$('prepFilter').selectedIndex,rate=$('prepRate')
  const visible=prep.rows.map((r,i)=>({r,i})).filter(({r})=>(!rate.selectedIndex||rate.selectedOptions[0].textContent===(r.rate||'No rate'))&&[true,!!(r.task||r.notes),r.review&&!r.done,!r.done,r.done][filter]&&[r.room,r.rate,r.task,r.notes,r.id].join(' ').toLowerCase().includes(q))
  $('hkResults').innerHTML=`<div class="eyebrow">The Saint George Hotel · WebRezPro import</div><h2>Housekeeping · ${fmt(prep.day)}</h2><progress aria-label="Completed rooms" max="${prep.rows.length}" value="${prep.rows.filter(r=>r.done).length}"></progress><small>${prep.rows.filter(r=>r.done).length} of ${prep.rows.length} completed overall</small><p>${visible.length} of ${prep.rows.length} rows · ${visible.filter(x=>x.r.task).length} with packages · ${visible.filter(x=>x.r.review&&!x.r.done).length} to review · ${visible.filter(x=>x.r.done).length} completed</p>
- ${visible.map(({r,i})=>`<article class="hkRow item"><div><span class="pill">${r.state}</span><h2>Room ${esc(r.room)}</h2><small>${esc(r.rate||'No rate')} · Row ${r.number}</small>${r.unmapped?'<p class="danger">Unmapped rate</p>':''}</div><div><b>${esc(r.task||'No package mapped')}</b>${r.hint.length?'<p>Note mentions · '+esc(r.hint.join(', '))+'</p>':''}<p class="danger">${r.review&&!r.done?'Verify before setup':''}</p></div><div><b>Reservation notes</b><p>${esc(r.notes||'—')}</p></div><label class="taskline"><input type="checkbox" ${r.done?'checked':''} onchange="prep.rows[${i}].done=this.checked;drawPrep()">${r.done?'Completed':'Mark done'}</label></article>`).join('')||'<p>No matching rooms.</p>'}`
+ ${visible.map(({r,i})=>`<article class="hkRow item"><div><span class="pill">${r.state}</span><h2>Room ${esc(r.room||"unassigned")}</h2><small>${esc(r.rate||'No rate')} · Row ${r.number}</small>${r.unmapped?'<p class="danger">Unmapped rate</p>':''}</div><div><b>${esc(r.task||'No package mapped')}</b>${r.hint.length?'<p>Note mentions · '+esc(r.hint.join(', '))+'</p>':''}<p class="danger">${r.review&&!r.done?'Verify before setup':''}</p></div><div><b>Reservation notes</b><p>${esc(r.notes||'—')}</p></div><label class="taskline"><input type="checkbox" ${r.done?'checked':''} onchange="prep.rows[${i}].done=this.checked;drawPrep()">${r.done?'Completed':'Mark done'}</label></article>`).join('')||'<p>No matching rooms.</p>'}`
 }
 function clearPrep(){
  show('Clear imported report?','<p>This removes the imported rows and checkmarks from this tab.</p>','Clear list',()=>{prep=null;releaseFile();render()})

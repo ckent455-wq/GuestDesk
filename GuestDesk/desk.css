@@ -83,12 +83,6 @@ input,textarea,select{font-size:16px}
 }
 @media(max-width:395px){.fast button{overflow-wrap:anywhere}.fast{grid-template-columns:.8fr 1fr 1.25fr .85fr 1fr}}
 @media print{#shortcuts,.manual>summary{display:none}}
-function toggleMenu(open=!document.body.classList.contains('menuOpen')){
- document.body.classList.toggle('menuOpen',open)
- document.querySelector('#menuToggle button').setAttribute('aria-expanded',String(open))
-}
-@ | Add-Content -Encoding utf8 GuestDesk/experience.js
-@'
 #menuToggle{display:none}
 #view:has(#mapping:not(:empty)) .manual{display:none}
 @media(max-width:760px){
@@ -114,3 +108,31 @@ function toggleMenu(open=!document.body.classList.contains('menuOpen')){
 dialog img{max-width:100%;height:auto}
 #liveList{max-height:420px;overflow:auto}
 @media print{#connected{display:none}}
+#calendarSide{flex-shrink:0}
+#calendarSide summary{padding:9px 12px;background:#302d2d;border-radius:9px;margin-bottom:6px;font-size:14px}
+#miniMonth{padding:4px 0 12px;color:white;text-align:center}
+#miniMonth small{color:#e2dbd8;font-size:12px}
+#miniMonth button{background:transparent;color:white;padding:0;border:0;min-height:29px;border-radius:7px;font-size:13px;position:relative}
+#miniMonth button:hover,#miniMonth button[aria-pressed=true]{background:var(--hotel-red)}
+.monthTop{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+#miniMonth .monthTop button{padding:3px 8px;font-size:13px}
+.daysGrid{display:grid;grid-template-columns:repeat(7,1fr);margin:5px 0}
+.daysGrid span{font-size:11px;color:#c6bfba}
+.daysGrid .now{outline:1px solid #efb494;outline-offset:-2px}
+.daysGrid .hasStay:after{content:'';position:absolute;bottom:2px;left:calc(50% - 2px);width:4px;height:4px;background:#ffcec2;border-radius:50%}
+.calInputs,.stayLine,.calStats{display:grid;gap:14px;grid-template-columns:1fr 1fr 1.7fr}
+.calInputs label,.stayLine>div{min-width:0}
+.calInputs input{min-width:0}
+.stayLine{grid-template-columns:1fr 1.5fr 1.5fr;break-inside:avoid}
+.stayLine p{font-size:14px}
+.stayLine h3{font-size:17px}
+.calNotes{white-space:pre-wrap;background:#fcf1e9;border-radius:8px;padding:8px;margin-top:6px}
+.calStats{grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:22px}
+.calStats button{padding:10px 3px;font-size:13px}
+.calStats b{display:block;font-size:23px}
+.calStats [aria-pressed=true]{background:var(--hotel-red);color:white}
+.calendarActions{margin-top:12px}
+body:has(.calReport) #liveList{display:none}
+@media(max-width:1000px){.calInputs{grid-template-columns:1fr 1fr}.calInputs label:last-child{grid-column:1/-1;margin-top:0}.stayLine{grid-template-columns:1fr 1.4fr}.stayLine>div:last-child{grid-column:1/-1}}
+@media(max-width:760px){#calendarSide{display:none}#miniMonth{background:#191919;border-radius:14px;margin-top:14px;padding:12px}#miniMonth button{min-height:40px}.calStats{grid-template-columns:repeat(3,1fr)}.calInputs input{padding:8px 3px;font-size:14px}.stayLine{gap:8px}.fast{grid-template-columns:repeat(3,1fr)}.fast button:nth-child(3){font-size:12px}.fast button{font-size:12px}}
+@media print{body:has(.calReport) :is(aside,header,footer,button,#warning,.calInputs,.calendarActions,#mobileMonth,.calStats){display:none!important}body:has(.calReport) :is(main,.wrap,.calReport){width:100%;max-width:none;padding:0;margin:0;border:0;box-shadow:none}}

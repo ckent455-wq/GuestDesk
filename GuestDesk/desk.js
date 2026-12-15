@@ -72,7 +72,7 @@ function toggleDone(i,j){
  logDesk(i,'Status',j<0?(x[3]?'Resolved':'Reopened'):m.tasks[j].title+(m.tasks[j].done?' completed':' reopened'))
  updateDesk()
 }
-function updateDesk(){if(tab===12){save();hkDraw();return}
+function updateDesk(){if(tab===13){render();return}if(tab===12){save();hkDraw();return}
  save()
  if(tab===1)refreshRows();else render()
 }

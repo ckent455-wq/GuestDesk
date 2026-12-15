@@ -1,4 +1,4 @@
-# GuestDesk 0.1.0
+# GuestDesk 0.2.0
 
 [![Latest version](https://img.shields.io/github/v/release/ckent455-wq/GuestDesk)](https://github.com/ckent455-wq/GuestDesk/releases/latest) · [Download latest release](https://github.com/ckent455-wq/GuestDesk/releases/latest)
 
@@ -12,6 +12,12 @@ A Windows x64 test build for guest service and housekeeping. This independent pi
 4. Use **Connect phone → End link** after the test. Close the server window to stop. The guest link expires after eight hours or a restart. A new link starts a separate test stay. Anyone with a link can see its requests.
 
 The staff server listens only on loopback. The phone server uses TCP 4318 on a private IPv4 network interface. If pairing fails, check the computer is awake, the phone is on Wi-Fi, the network allows devices to communicate, and local policy permits the app. Avoid public networks, router port forwarding or disabling firewalls. The connection is plain HTTP. Use fake data only.
+
+## Guest calendar
+
+Select Calendar or expand Choose dates in the sidebar. Pick a day or choose Date range and select two dates. Each reservation appears once, even if it spans several categories. Departure day is included for turnover planning. The report covers reservations present in the current data source only.
+
+Use Housekeeping to import a sample WebRezPro spreadsheet. Check column matches for guest names, dates, room type, party size, rates and notes. Open the prep list, then choose Guest calendar. Valid dated stays from the entire uploaded sheet remain available until you clear or refresh. Rows without a full date pair appear only on the service date. Demo and imported stays are separate.
 
 ## Updates
 

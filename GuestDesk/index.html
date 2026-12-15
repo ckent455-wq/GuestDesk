@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GuestDesk | Hotel workspace</title>
 <link rel="stylesheet" href="base.css"><link rel="stylesheet" href="desk.css">
-<aside><b><i>✳</i> GuestDesk</b><div id="menuToggle"><button aria-expanded="false" aria-controls="sections" onclick="toggleMenu()">☰ Menu</button></div><nav id="sections" aria-label="Staff sections"></nav><button onclick="resetDemo()">↺ &nbsp; Reset demo</button></aside>
+<aside><b><i>✳</i> GuestDesk</b><div id="menuToggle"><button aria-expanded="false" aria-controls="sections" onclick="toggleMenu()">☰ Menu</button></div><div id="calendarSide"></div><nav id="sections" aria-label="Staff sections"></nav><button onclick="resetDemo()">↺ &nbsp; Reset demo</button></aside>
 <main><header><img class="hotel-logo" src="hotel-logo.png" width="180" alt="The Saint George Hotel"><small>26 rooms</small><span class="pill warm right">Local demo</span><button id="runTest" onclick="run()">▷ Test workflow</button></header><div id="shortcuts"></div><div id="connected"></div><div id="warning" aria-live="polite"></div><div class="wrap"><div id="view"></div><footer id="foot"></footer></div></main>
 <section id="guestPortal" hidden></section><dialog id="modal"><div class="row"><h2 id="heading"></h2><button class="right" onclick="closeBox()" aria-label="Close">×</button></div><div id="body"></div></dialog><div hidden id="msg" role="status"></div>
 <script src="guide.js"></script><script>
@@ -32,10 +32,10 @@ function save(){try{localStorage.setItem(key,JSON.stringify(data));$('foot').tex
 function notify(t){$('msg').textContent=t;$('msg').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('msg').hidden=true,3200)}
 function box(title,html){$('heading').textContent=title;$('body').innerHTML=html;if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0}
 function closeBox(){activeStayKey=null;activeGuest="Jamie Park";$('modal').close()}
-function resetDemo(){box('Reset the workspace?',`<p>Replace your edits and test submissions with the initial examples?</p><button class="primary" onclick="prep=null;releaseFile();category=filter=0;data=seed();data.stays=sampleStays();previews.clear();section=template=formIndex=filter=0;go(0)">Reset demo</button>`)}
+function resetDemo(){box('Reset the workspace?',`<p>Replace your edits and test submissions with the initial examples?</p><button class="primary" onclick="prep=null;releaseFile();category=filter=0;calendarReset();data=seed();data.stays=sampleStays();previews.clear();section=template=formIndex=filter=0;go(0)">Reset demo</button>`)}
 function go(i){toggleMenu(false);if(frontOnly&&i!==1)return;closeBox();if(i===1)category=0;tab=i;render();window.scrollTo(0,0)}
 const openCount=()=>data.inbox.filter(x=>!x[3]).length
-function render(){releaseFile();prepareDesk();prepareHousekeeping();save();document.querySelector('nav').innerHTML=labels.map((t,i)=>`<button class="${tab===i?'active':''}" onclick="filter=0;go(${i})">${icon(i)}${t}</button>`).join('');$('view').innerHTML=(tab?'<h1>'+labels[tab]+'</h1>':'')+[home,inbox,automation,emails,forms,guest,report,bookingView,people,marketing,insights,settings,housekeeping][tab]();if(tab===3)preview();if(tab===5)drawPhone();if(tab===7)drawBookings();updateAlerts();finishDesk();staffTools();liveView()}
+function render(){releaseFile();prepareDesk();prepareHousekeeping();save();document.querySelector('nav').innerHTML=labels.map((t,i)=>`<button class="${tab===i?'active':''}" onclick="filter=0;go(${i})">${icon(i)}${t}</button>`).join('');$('view').innerHTML=(tab?'<h1>'+labels[tab]+'</h1>':'')+[home,inbox,automation,emails,forms,guest,report,bookingView,people,marketing,insights,settings,housekeeping,calendarPage][tab]();if(tab===3)preview();if(tab===5)drawPhone();if(tab===7)drawBookings();updateAlerts();finishDesk();staffTools();liveView();calendarInit()}
 
 function stats(){return '<div class="stats">'+[['Open items',openCount()],['Active workflows',data.active.filter(Boolean).length+' / 3'],['Email previews',data.runs.filter(x=>x.sent).length],['Guest submissions',data.inbox.length]].map(([t,v])=>`<div class="card"><small>${t}</small><b>${v}</b></div>`).join('')+'</div>'}
 function home(){return `<section class="hero"><img src="saint-george.jpg" alt="The Saint George Hotel on Main Street in Weston, Missouri"><div><span class="eyebrow">Front desk · ${new Date().toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})}</span><h1>Today at the hotel</h1><p>${openCount()?'You have '+openCount()+' open guest items to review.':'Your team is all caught up.'}</p><button class="primary" onclick="filter=1;go(1)">Open inbox →</button></div></section><div class="grid"><section class="card"><div class="row"><h2>Needs attention</h2><button class="link right" onclick="filter=0;go(1)">View all →</button></div>${rows(3)}</section><section class="card"><h2>Guest experience</h2>${[3,4,5,2].map((n,i)=>`<button class="action" onclick="go(${n})">${icon(n)}${['Edit an email','Manage forms','Build guest pages','Manage automations'][i]}<span>→</span></button>`).join('')}</section></div>`}
@@ -68,7 +68,7 @@ const iso=d=>d.toISOString().slice(0,10),today=()=>iso(new Date(Date.now()-new D
 const rooms=Array.from({length:26},(_,i)=>101+i)
 function sampleStays(){
  const t=today()
- return [{id:1,room:104,source:'Front desk',start:t,end:add(t,3)},{id:2,room:104,source:'Expedia',start:add(t,1),end:add(t,4)},{id:3,room:112,source:'Front desk',start:t,end:add(t,2)},{id:4,room:121,source:'Expedia',start:add(t,2),end:add(t,5)}]
+ return [{id:1,room:104,unitType:'King',partySize:'2',source:'Front desk',start:t,end:add(t,3)},{id:2,room:104,unitType:'King',partySize:'2',source:'Expedia',start:add(t,1),end:add(t,4)},{id:3,room:112,unitType:'Double queen',partySize:'3',source:'Front desk',start:t,end:add(t,2)},{id:4,room:121,unitType:'Suite',partySize:'2',source:'Expedia',start:add(t,2),end:add(t,5)}]
 }
 function conflicts(records,from){
  const active=records.filter(x=>x.end>from)
@@ -178,7 +178,7 @@ function drawBookings(changed){
  if(hit)$('toast').innerHTML=`<div class="row"><b>${hit.room?'Double booking in room '+hit.room:'Hotel over capacity'} · ${fmt(hit.start)}</b><button class="right" onclick="$('toast').hidden=true">Dismiss</button></div>`
 
 }
-function refreshBookings(id){prepareHousekeeping();
+function refreshBookings(id){if(tab===13){render();return}prepareHousekeeping();
  prepareDesk()
  previews.clear()
  save()
@@ -201,10 +201,11 @@ function updateAlerts(){
  if(n)nav.insertAdjacentHTML('beforeend','<em>'+n+'</em>')
  $('warning').innerHTML=!frontOnly&&n&&[0,1,6].includes(tab)?`<div class="row"><div><b>${n} booking alert${n===1?'':'s'}</b> · ${x.room?'Room '+x.room+' double booked':'Hotel over capacity'} · ${fmt(x.start)}</div><button class="right" onclick="go(7)">Review alerts →</button></div>`:''
 }
+if(location.hash==='#calendar')tab=13
 if(location.hash==='#housekeeping')tab=12
 if(location.hash==='#inbox')tab=1
 if(location.hash==='#guide'){tab=5;section=1}
 let lastDay=today()
 setInterval(()=>{if(lastDay!==today()){lastDay=today();updateAlerts();if(tab===7)drawBookings()}},60000)
 
-</script><script src="desk.js"></script><script src="xlsx.full.min.js"></script><script src="import.js"></script><script src="housekeeping.js"></script><script src="experience.js"></script><script src="qr.js"></script><script src="live.js"></script><script>render();syncGuest()</script></html>
+</script><script src="desk.js"></script><script src="xlsx.full.min.js"></script><script src="import.js"></script><script src="housekeeping.js"></script><script src="experience.js"></script><script src="qr.js"></script><script src="live.js"></script><script src="calendar.js"></script><script>render();syncGuest()</script></html>
