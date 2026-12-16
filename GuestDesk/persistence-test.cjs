@@ -1,10 +1,10 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{spawn}=require('node:child_process')
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'GuestDesk-calendar-')),base='http://127.0.0.1:4361'
 const cwd=process.argv[2]||process.cwd()
-let server
+let server,cookie
 async function boot(){
  server=spawn(process.argv[2]?path.join(cwd,'runtime/node.exe'):process.execPath,['GuestDesk/server.cjs'],{cwd,windowsHide:true,env:{...process.env,GUESTDESK_DATA:dir,GUESTDESK_PORT:4361}})
- for(let i=0;i<40;i++){try{if((await fetch(base+'/api/health')).ok)return}catch{}await new Promise(r=>setTimeout(r,100))}
+ for(let i=0;i<150;i++){try{if((await fetch(base+'/api/health')).ok)return}catch{}await new Promise(r=>setTimeout(r,100))}
  throw Error('No test server')
 }
 async function stop(){if(server&&server.exitCode===null){const done=new Promise(r=>server.once('exit',r));server.kill();await done}}
@@ -18,13 +18,14 @@ const other='A02,Guest Two,106,Suite,1/5/2031,1/7/2031,CELEB,Card,Booked'
  let p
  async function open(){
   p=await b.newPage();p.setDefaultTimeout(3500);p.on('pageerror',e=>{throw e})
+  cookie=await require('./test-login.cjs')(base,dir,p)
   await p.goto(base+'/#housekeeping');await p.waitForSelector('#uploadReport',{state:'attached'})
  }
  const upload=async rows=>{
   await p.setInputFiles('#uploadReport',{name:'test.csv',mimeType:'text/csv',buffer:Buffer.from(csv+rows)})
   await p.click('#saveImport');await p.waitForSelector('#saveImport',{state:'detached'})
  }
- const state=async()=> (await (await fetch(base+'/api/calendar')).json())
+ const state=async()=> (await (await fetch(base+'/api/calendar',{headers:{cookie}})).json())
  const day=async d=>{await p.fill('#prepDay',d);await p.waitForFunction(day=>prep.day===day,d)}
  await open()
  await upload(first+'\n'+other)

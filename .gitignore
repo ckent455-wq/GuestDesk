@@ -7,3 +7,7 @@
 *.zip
 .env*
 node_modules/
+staff-setup.txt
+release-key.pem
+*.sqlite-*
+*.log

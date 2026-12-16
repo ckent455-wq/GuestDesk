@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GuestDesk · Staff sign-in</title>
+<link rel="stylesheet" href="base.css">
+<body style="min-height:100vh;display:grid;place-items:center;padding:18px">
+<section class="card" style="width:min(430px,100%);overflow-wrap:anywhere">
+<img src="hotel-logo.png" width="155" alt="The Saint George Hotel">
+<p class="eyebrow">GuestDesk · Staff access</p>
+<h1 id="title">Unlock the dashboard</h1>
+<form id="login">
+<div id="setup" hidden><p>On this computer, press Windows + R and open the file below. Enter its one-time code here.</p>
+<code>%LOCALAPPDATA%\GuestDeskPilot\staff-setup.txt</code>
+<label>Setup code<input id="code" autocomplete="off"></label>
+<p>Create a unique passphrase with at least 15 characters. Keep it in your password manager. There is no online password reset.</p></div>
+<label>Staff passphrase<input id="password" type="password" autocomplete="current-password" required minlength="15" maxlength="256"></label>
+<label id="repeat" hidden>Repeat passphrase<input id="confirmPassword" type="password" autocomplete="new-password"></label>
+<p role="alert" id="error"></p><button class="primary" id="unlock">Unlock</button></form>
+<p><small>Use fictional pilot data only. Never enter card or bank information.</small></p></section>
+<script>
+const el=id=>document.getElementById(id)
+const setup=document.body.dataset.setup==='true'
+el('setup').hidden=el('repeat').hidden=!setup
+if(setup){
+ el('title').textContent='Set up staff access'
+ el('password').autocomplete='new-password'
+ el('unlock').textContent='Create staff passphrase'
+ el('code').required=el('confirmPassword').required=true
+}
+el('login').onsubmit=async e=>{
+ e.preventDefault()
+ if(setup&&el('password').value!==el('confirmPassword').value){el('error').textContent='Passphrases do not match.';return}
+ el('unlock').disabled=true
+ try{
+  const res=await fetch('/api/staff/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:el('password').value,code:el('code').value.trim()})})
+  if(res.ok)return location.reload()
+  el('error').textContent=(await res.json()).error||'Unable to sign in.'
+ }catch{el('error').textContent='Check that GuestDesk is running.'}
+ finally{el('unlock').disabled=false}
+}
+</script></body></html>

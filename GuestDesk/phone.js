@@ -25,6 +25,11 @@ async function sync(payload){
  const seq=++sequence
  try{
   const r=await fetch(payload?'/api/request':'/api/requests',{method:payload?'POST':'GET',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:payload?JSON.stringify(payload):undefined,signal:AbortSignal.timeout(6000)})
+  if(r.status===401){
+   sessionStorage.removeItem('pair')
+   el('mine').replaceChildren()
+   if(el('compose').open)el('compose').close()
+  }
   if(!r.ok)throw Error(r.status===401?'Link expired. Scan a new code at the desk.':r.status===429?'Test limit reached. Ask for a new link.':'Request failed. Please try again.')
   const data=await r.json()
   if(seq!==sequence)return
@@ -40,6 +45,8 @@ async function sync(payload){
 el('send').onsubmit=async e=>{
  e.preventDefault()
  const body=el('text').value.trim()
+ if(/(?:\d[ .()+-]*){10,}|\S+@\S+\.\S+/.test(body)&&!paymentRisk(body)){el('error').textContent='Leave phone numbers and email addresses out of this Wi-Fi test.';return}
+ if(paymentRisk(body)){el('error').textContent=paymentWarning;return}
  if(!body){el('error').textContent='Enter a message or choose an item.';return}
  el('submit').disabled=true
  try{await sync({body,kind,key:requestId});el('compose').close();page(0);el('mine').scrollIntoView({block:'center'})}

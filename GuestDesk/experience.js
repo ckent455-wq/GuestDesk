@@ -4,7 +4,7 @@ function staffTools(){
  const menu=$('shortcuts')
  menu.hidden=frontOnly
  if(frontOnly){menu.innerHTML='';return}
- menu.innerHTML=`<div class="fast">${[[0,'Today'],[1,'Inbox'],[13,'Calendar'],[12,'Housekeeping'],[8,'Guests']].map(([i,title])=>`<button class="${tab===i?'selected':''}" onclick="filter=0;go(${i})">${icon(i)}${title}${i===1&&openCount()?' ('+openCount()+')':''}</button>`).join('')}<button onclick="openPortal()">${icon(5)}Guest view</button></div>`
+ menu.innerHTML=`<div class="fast">${[[0,'Today'],[1,'Inbox'],[13,'Calendar'],[12,'Housekeeping'],[8,'Guests']].map(([i,title])=>`<button class="${tab===i&&(i!==0||cal.from===today()&&cal.to===today())?'selected':''}" onclick="filter=0;${i===0?'calendarReset();':''}go(${i})">${icon(i)}${title}${i===1&&openCount()?' ('+openCount()+')':''}</button>`).join('')}<button onclick="openPortal()">${icon(5)}Guest view</button></div>`
  const n=document.querySelector('nav')
  n.querySelectorAll('button').forEach((b,i)=>{if(i===tab)b.setAttribute('aria-current','page')})
  if(tab===12){

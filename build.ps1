@@ -11,8 +11,16 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive=[IO.Compression.ZipFile]::OpenRead($file)
 try{foreach($item in 'node.exe','LICENSE'){[IO.Compression.ZipFileExtensions]::ExtractToFile($archive.GetEntry("$node/$item"),"$stage/runtime/$item")}}finally{$archive.Dispose()}
 Copy-Item 'Start GuestDesk.cmd',README.md -Destination $stage
-Get-ChildItem GuestDesk -File | Where-Object {$_.Extension -in '.js','.html','.css','.jpg','.png','.csv','.txt','.json','.pem' -or $_.Name -in 'server.cjs','updater.cjs'} | Where-Object {$_.Name -notmatch '^(calendar-preview|housekeeping|overview|inbox|import-preview|guest-mobile)\.png$'} | Copy-Item -Destination "$stage/GuestDesk"
+Get-ChildItem GuestDesk -File | Where-Object {$_.Extension -in '.js','.html','.css','.jpg','.png','.csv','.txt','.json','.pem' -or $_.Name -in 'server.cjs','updater.cjs','weekly.cjs','directory.cjs','gmail.cjs','gmail-calendar.cjs','vault.cjs','staff.cjs'} | Where-Object {$_.Name -notmatch '^(calendar-preview|housekeeping|overview|inbox|import-preview|guest-mobile)\.png$'} | Copy-Item -Destination "$stage/GuestDesk"
 New-Item -ItemType Directory -Path dist -Force | Out-Null
+# Use npm from the verified Node archive and the committed dependency lock.
+$tools=Join-Path $env:TEMP ("GuestDesk-npm-"+[guid]::NewGuid())
+New-Item -ItemType Directory -Path $tools | Out-Null
+tar.exe -xf $file -C $tools --strip-components 1 "$node/node_modules/npm"
+if($LASTEXITCODE){throw 'Unable to extract build tools'}
+& "$stage/runtime/node.exe" "$tools/node_modules/npm/bin/npm-cli.js" ci --prefix "$stage/GuestDesk" --ignore-scripts --omit=dev --no-audit --no-fund --loglevel=error | Out-Host
+if($LASTEXITCODE){throw 'Mail dependency installation failed'}
+
 $compiler=Join-Path $env:windir 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 $src=Join-Path $env:TEMP ("GuestDesk-"+[guid]::NewGuid()+".cs")
 (Get-Content Launcher.cs -Raw).Replace('BUILD_VERSION',$version)|Set-Content -Encoding UTF8 $src

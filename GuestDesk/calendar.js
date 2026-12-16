@@ -1,15 +1,17 @@
 labels.push('Guest calendar')
 paths.push('M3 5h18v16H3z M3 10h18 M8 2v6 M16 2v6')
+let overviewGroup=1
 let cal
 function calendarReset(day=today()){
+ overviewGroup=1
  cal={from:day,to:day,month:day.slice(0,7)+'-01',mode:'day',anchor:null,group:0,query:'',demo:false}
 }
 calendarReset()
 const usingReport=()=>!!prep&&!cal.demo
-function calendarData(){
- if(usingReport())return prep.calendar.map(r=>({
+function calendarData(imported=usingReport()){
+ if(imported)return prep.calendar.map(r=>({
   ...r,guest:r.guest||'Name missing',from:r.start&&r.end?r.start:r.service,to:r.start&&r.end?r.end:r.service,
-  reference:r.id?'#'+r.id:'Report row '+r.number,requests:[],pack:r.task,partial:!r.start||!r.end
+  reference:(r.gmail?'Gmail · ':'')+(r.id?'#'+r.id:r.gmail?'No reference':'Report row '+r.number),requests:[r.request,r.daily&&'Daily notes · '+r.daily,r.occasion&&'Special occasion · '+r.occasion].filter(Boolean),pack:r.task,partial:!r.start||!r.end
  }))
  return data.stays.map(r=>({...r,guest:data.desk.contacts[r.contact]?.name||'Name missing',
   reference:nameOf(r),from:r.start,to:r.end,rate:rateText(r),pack:data.rates[r.rate-1]?.[2],
@@ -24,11 +26,36 @@ function calSelect(day){
   cal.from=a<day?a:day;cal.to=a>day?a:day;cal.anchor=null
  }
  cal.month=day.slice(0,7)+'-01';cal.group=0;cal.query=''
- if(tab!==13){go(13);document.querySelector('aside').scrollTop=0}
+ overviewGroup=1
+ if(tab!==13){
+  go(0)
+  if(cal.anchor&&matchMedia('(max-width:760px)').matches)$('quickMonth').open=true
+  if(!cal.anchor&&$('dateOverview').getBoundingClientRect().top>innerHeight*.45)document.querySelector('#view .hero').scrollIntoView({block:'start'})
+ }
  else{
   $('calSearch').value=''
   calendarInit()
  }
+}
+function overviewDate(){
+ const long=d=>new Date(d+'T12:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric',year:'numeric'})
+ return long(cal.from)+(cal.from===cal.to?'':' – '+long(cal.to))
+}
+function dateOverview(){
+ return `<section class="card" id="dateOverview">
+ <div class="row"><span class="pill">${usingReport()?'Saved calendar':'Demo reservations'}</span>
+ ${deskServer?'<button class="right" onclick="weeklyNotes(cal.from)">Edit daily notes</button>':''}
+ <button onclick="cal.group=0;cal.query='';go(13)">Full calendar</button>
+ <button onclick="if(prep)setPrepDate(cal.from);go(12);if(!prep){$('hkDay').value=cal.from;hkDraw()}">Housekeeping</button></div>
+ <div id="dateNotes"></div><div id="calList" aria-live="polite"></div></section>`
+}
+async function dateNotes(){
+ const root=$('dateNotes')
+ if(!root||!deskServer)return
+ try{
+  const rows=await weeklyAPI('/notes')
+  root.innerHTML=rows.filter(r=>r.day>=cal.from&&r.day<=cal.to&&(r.note||r.occasion)).reverse().map(r=>`<div class="item"><b>${esc(fmt(r.day))}</b>${r.note?'<p>Daily notes · '+esc(r.note)+'</p>':''}${r.occasion?'<p>Special occasions · '+esc(r.occasion)+'</p>':''}</div>`).join('')
+ }catch{root.textContent='Staff notes unavailable.'}
 }
 function calMove(amount){
  const d=new Date(cal.month)
@@ -46,22 +73,24 @@ function monthDraw(){
   const count=records.filter(r=>r.from<=day&&r.to>=day).length
   html+=`<button data-date="${day}" aria-pressed="${selected}" aria-label="${fmt(day)}, ${count} reservations" class="${selected?'chosen ':''}${count?'hasStay ':''}${day===today()?'now':''}" onclick="calSelect('${day}')">${i}</button>`
  }
- html+='</div><div class="monthTop"><button onclick="calendarReset();calSelect(today())">Today</button><button aria-pressed="'+(cal.mode==='range')+'" onclick="cal.mode=cal.mode===\'range\'?\'day\':\'range\';cal.anchor=null;monthDraw()">Date range</button></div>'
+ html+='</div><div class="monthTop"><button onclick="cal.mode=\'day\';cal.anchor=null;calSelect(today())">Today</button><button aria-pressed="'+(cal.mode==='range')+'" onclick="cal.mode=cal.mode===\'range\'?\'day\':\'range\';cal.anchor=null;monthDraw()">Date range</button></div>'
  html+='<small>'+(cal.mode==='range'?(cal.anchor?'Select the last date':cal.from!==cal.to?'Range selected · Pick again':'Select the first date'):'• Reservation on file')+'</small>'
  $('miniMonth').innerHTML=html
 }
 function calendarInit(){
  const side=$('calendarSide')
  if(frontOnly){side.innerHTML='';return}
- side.innerHTML='<details '+(tab===13?'open':'')+'><summary>Choose dates</summary><div id="miniMonth"></div></details>'
- if(tab===13&&matchMedia('(max-width:760px)').matches)$('mobileMonth').append($('miniMonth'))
+ const mobile=matchMedia('(max-width:760px)').matches
+ side.innerHTML=mobile&&tab!==13?'<details id="quickMonth"><summary>Dates</summary><div id="miniMonth"></div></details>':'<div id="miniMonth"></div>'
+ if(tab===13&&mobile)$('mobileMonth').append($('miniMonth'))
  monthDraw()
- if(tab===13)drawCalendar()
+ if(tab===13||tab===0)drawCalendar()
+ if(tab===0){dateNotes();$('sections').scrollTop=0}
 }
 function calendarPage(){
- return `<div class="row calendarActions"><span class="pill">${usingReport()?'Saved report':'Demo reservations'}</span>
+ return `<div class="row calendarActions"><span class="pill">${usingReport()?'Saved calendar':'Demo reservations'}</span>
  ${prep?`<button onclick="cal.demo=!cal.demo;cal.group=0;render()">${usingReport()?'View demo':'View import'}</button>`:''}
- <button class="right" onclick="if(prep)setPrepDate(cal.from);go(12);if(!prep){$('hkDay').value=cal.from;hkDraw()}">Housekeeping & upload</button><button onclick="window.print()">Print list</button></div>
+ <button class="right" onclick="overviewGroup=1;go(0)">Overview & arrivals</button><button onclick="if(prep)setPrepDate(cal.from);go(12);if(!prep){$('hkDay').value=cal.from;hkDraw()}">Housekeeping & upload</button><button onclick="window.print()">Print list</button></div>
  ${usingReport()?savedSummary():''}<div id="mobileMonth"></div>
  <section class="card calReport"><div class="calInputs">
  <label>From<input type="date" id="calFrom" min="1000-01-01" max="9999-12-31" onchange="dateInput(true)"></label>
@@ -78,31 +107,55 @@ function dateInput(first){
  cal.anchor=null;cal.month=el.value.slice(0,7)+'-01';cal.group=0;monthDraw();drawCalendar()
 }
 function drawCalendar(){
- $('calFrom').value=cal.from;$('calTo').value=cal.to
+ const overview=tab===0,group=overview?overviewGroup:cal.group
+ if(!overview){$('calFrom').value=cal.from;$('calTo').value=cal.to}
  const records=calendarData(),between=d=>d>=cal.from&&d<=cal.to
- const found=records.filter(r=>r.from<=cal.to&&r.to>=cal.from&&[r.guest,r.room,r.reference,r.unitType,r.rate,r.pack,r.notes,...r.requests].join(' ').toLowerCase().includes(cal.query.trim().toLowerCase()))
+ const found=records.filter(r=>r.from<=cal.to&&r.to>=cal.from&&(overview||[r.guest,r.room,r.reference,r.unitType,r.rate,r.pack,r.notes,...r.requests].join(' ').toLowerCase().includes(cal.query.trim().toLowerCase())))
  const groups=['All stays','Arrivals','Stayovers','Departures','Packages & notes']
  const list=found.map(r=>{
   const flags=[true,r.partial?r.state==='Arrival':between(r.start),r.partial?r.state==='Stayover':add(r.start,1)<=cal.to&&add(r.end,-1)>=cal.from&&add(r.start,1)<r.end,r.partial?r.state==='Departure':between(r.end),!!(r.pack||r.notes||r.requests.length)]
   return {r,flags}
  }).sort((a,b)=>String(a.r.room||'zzz').localeCompare(String(b.r.room||'zzz'),'en',{numeric:true})||a.r.from.localeCompare(b.r.from))
- const visible=list.filter(x=>x.flags[cal.group])
+ const visible=list.filter(x=>x.flags[group])
+ if(overview)visible.sort((a,b)=>(group===3?a.r.to.localeCompare(b.r.to):a.r.from.localeCompare(b.r.from)))
  const range=fmt(cal.from)+(cal.from===cal.to?'':' – '+fmt(cal.to))
  const badges=['','Arrival','Stayover','Departure']
- $('calList').innerHTML=`<div class="calStats">${groups.map((name,i)=>`<button aria-pressed="${i===cal.group}" onclick="cal.group=${i};drawCalendar()"><b>${list.filter(x=>x.flags[i]).length}</b>${name}</button>`).join('')}</div>
- <h2>${range}</h2><small>${visible.length} reservations · ${groups[cal.group]} · ${usingReport()?'Imported report only':'Demo data'}${cal.from!==cal.to?' · A stay may span several categories.':''}</small>
- ${usingReport()&&records.some(r=>r.partial)?'<p class="muted">Incomplete dates appear only on the report service day.</p>':''}
+ $('calList').innerHTML=`<div class="calStats">${groups.map((name,i)=>`<button aria-pressed="${i===group}" onclick="${overview?'overviewGroup':'cal.group'}=${i};drawCalendar()"><b>${list.filter(x=>x.flags[i]).length}</b>${name}</button>`).join('')}</div>
+ <h2>${overview?(group===1?'Incoming reservations':groups[group]):range}</h2><small>${visible.length} reservations · ${overview?overviewDate():groups[group]} · ${usingReport()?'Saved calendar':'Demo data'}${cal.from!==cal.to?' · A stay may span several categories.':''}</small>
+ ${usingReport()&&records.some(r=>r.partial)?'<p class="muted">Incomplete stays appear only on the known arrival or service day.</p>':''}
  ${visible.map(({r,flags})=>{
  const overlap=r.room&&!r.partial&&r.start<r.end&&records.some(o=>o!==r&&!o.partial&&o.start<o.end&&o.room===r.room&&o.start<r.end&&r.start<o.end&&o.start<=cal.to&&r.start<=cal.to&&o.end>cal.from&&r.end>cal.from)
  const status=badges.slice(1).filter((_,i)=>flags[i+1])
  return `<article class="stayLine item"><div><b>${r.room?'Room '+esc(r.room):'Unassigned'}</b><p>${esc(r.unitType||'Room type missing')}</p><small>${r.partySize?'Party · '+esc(r.partySize):'Party size missing'}</small>${overlap?'<p class="danger">Room overlap</p>':''}</div>
  <div><h3>${esc(r.guest)}</h3><small>${esc(r.reference)}</small><p>${r.start?fmt(r.start):'?'} → ${r.end?fmt(r.end):'?'}</p>
  ${status.map(t=>'<span class="pill '+(t==='Arrival'?'green':t==='Departure'?'warm':'')+'">'+t+'</span>').join(' ')||'<small>Verify dates</small>'}
+ ${r.booked?'<p>'+(r.estimated?'Estimated booking date · ':'Booked · ')+esc(fmt(r.booked))+'</p>':''}
  ${r.status?'<p>'+esc(r.status)+'</p>':''}</div>
  <div>${usingReport()&&cal.from===cal.to?'<span class="pill '+(r.checked.includes(cal.from)?'green':'warm')+'">'+(r.checked.includes(cal.from)?'Prep complete':'Prep unchecked')+'</span><br>':''}<b>${esc(r.rate||'Rate missing')}</b>${r.pack?'<p>Package · '+esc(r.pack)+'</p>':''}
  ${r.requests.map(t=>'<p>'+esc(t)+'</p>').join('')}
  ${r.notes?'<p class="calNotes">'+esc(r.notes)+'</p>':!r.pack&&!r.requests.length?'<small> No notes or extras recorded</small>':''}
  ${!usingReport()?`<div><button class="link" onclick="contact(${r.contact})">Profile</button> <button class="link" onclick="edit(${r.id})">Edit stay</button></div>`:''}</div></article>`
- }).join('')||'<p class="item">No matching stays in this data source. Check your dates and filters.</p>'}`
+ }).join('')||(overview&&group===1?'<p class="item">No arrivals recorded for these dates. <button class="link" onclick="overviewGroup=0;drawCalendar()">View all stays</button></p>':'<p class="item">No matching stays in this data source. Check your dates and filters.</p>')}`
 }
-window.addEventListener('resize',()=>{if(tab===13)calendarInit()})
+matchMedia('(max-width:760px)').addEventListener('change',()=>{if($('miniMonth'))calendarInit()})
+
+function noticeSummary(items){
+ const short=items.filter(x=>x.short).length,packages=items.filter(x=>x.pack).length
+ return [short&&short+' short-notice',packages&&packages+' with packages'].filter(Boolean).join(' · ')
+}
+function showBookingNotices({items,unknown}){
+ const root=$('bookingNotices')
+ if(!root)return
+ root.innerHTML=`<section class="card"><div class="row"><h2>Short notice & packages</h2><span class="pill">${prep?'Saved calendar':'Demo stays'}</span></div>
+ <p>${items.length?noticeSummary(items):'No active short-notice bookings or packages.'}</p>
+ ${unknown?'<p class="muted">Timing unavailable for '+unknown+' reservations. Check booking and arrival dates.</p>':''}
+ ${items.map(({r,arrival,lead,short,pack})=>`<article class="item bookingNotice">
+ <div class="row"><b>${esc(r.guest)} · ${r.room?'Room '+esc(r.room):'Unassigned'}</b><small>${esc(r.reference)}</small>
+ ${short?'<span class="pill warm">Short notice · '+(lead===0?'Same day':lead+' day'+(lead===1?'':'s')+' before check-in')+'</span>':''}
+ ${pack?'<span class="pill">Package booked</span>':''}</div>
+ <p>${r.start?'Check-in':'Service date'} · ${fmt(arrival)}${r.booked?(r.estimated?' · Estimated booking date ':' · Booked ')+fmt(r.booked):' · Booking date missing'}</p>
+ ${pack?'<p><b>'+esc(pack)+'</b> · '+esc(r.rate||'No rate')+(prep?' · '+(r.checked?.includes(r.partial?r.service:arrival)?'Prep complete':'Prep unchecked'):'')+'</p>':''}
+ ${r.notes?'<p>'+esc(r.notes)+'</p>':''}
+ ${prep?`<button onclick="setPrepDate('${r.partial?r.service:arrival}');go(12)">Open housekeeping</button>`:`<button onclick="edit(${r.id})">Edit reservation</button>`}
+ </article>`).join('')}</section>`
+}

@@ -1,7 +1,7 @@
 const importFields=[
  ['Room','room|room no|room number|unit|unit no|unit number|unit name|room name|room unit|suite'],
  ['Rate type','rate type|rate code|rate type code|rate plan|rate name|rate type name|rate plan code|rate plan name|rate types|rate'],
- ['Reservation notes','reservation notes|reservation note|res notes|notes|booking notes|special requests|housekeeping notes|comments|guest notes|reservation comments'],
+ ['Reservation notes','reservation notes|reservation note|res notes|notes|booking notes|housekeeping notes|comments|guest notes|reservation comments'],
  ['Package','package|packages|package name|package type|add ons|extras|amenities'],
  ['Arrival','arrival|check in|arrival date|check in date|arrive|checkin'],
  ['Departure','departure|check out|departure date|check out date|depart|checkout'],
@@ -13,7 +13,20 @@ const importFields=[
  ['Room type','room type|unit type|accommodation|accommodation type|room category'],
  ['Guests','guests|guest count|number of guests|party size|occupants|pax'],
  ['Adults','adults|adult count'],
- ['Children','children|kids|child count']
+ ['Children','children|kids|child count'],
+ ['Daily notes','daily notes|daily note|day notes'],
+ ['Guest requests','guest requests|guest request|special requests|special request'],
+ ['Special occasions','special occasions|special occasion|occasion|occasions'],
+ ['Guest ID','guest id|guest number|customer id|profile id'],
+ ['Email','email|email address|guest email|e mail|guest email address'],
+ ['City','city|home city|guest city|town'],
+ ['State or province','state|province|state province|region|guest state'],
+ ['Country','country|guest country'],
+ ['Postal code','zip|zipcode|zip code|postal code'],
+ ['Occasion date','occasion date|special occasion date'],
+ ['Birthday','birthday|birth date|date of birth|dob'],
+ ['Anniversary','anniversary|anniversary date|wedding anniversary'],
+ ['Booking date','booking date|date booked|booked on|booked date|booked|reservation date|reservation created|reservation created date|reservation creation date|date created|created date|created on|created at|date made|date reserved|booking created|booking created date|booking creation date|booking date time|reservation made|reservation made on|reserved on|date reservation made|booked at|created|reservation booked date|reservation date created|booking created at|booking timestamp']
 ]
 let inactiveRows=[]
 let calendarImport=[]
@@ -91,6 +104,10 @@ function reportDate(v){
  const s=y+'-'+m.padStart(2,'0')+'-'+d.padStart(2,'0')
  return !isNaN(Date.parse(s))&&add(s,0)===s?s:'?'
 }
+function annualField(value){
+ const d=reportDate(/^\d{1,2}[/-]\d{1,2}$/.test(value)?value+'/2000':value)
+ return d&&d!=='?'?'2000'+d.slice(4):''
+}
 function rateMatch(rate){
  const key=cleanCell(rate).toLowerCase()
  if(!key)return null
@@ -110,7 +127,7 @@ function previewReport(){
  }
  const excluded=[],unknown=new Set(),seen=new Set()
  tableRows.slice(+$('firstRow').value).forEach((row,j)=>{
-  const cells=cols.map(c=>row[c]||''),[room,rate,notes,pkg,arrival,departure,status,id,full,first,last,unitType,partySize,adults,children]=cells
+  const cells=cols.map(c=>row[c]||''),[room,rate,notes,pkg,arrival,departure,status,id,full,first,last,unitType,partySize,adults,children,daily,request,occasion,guestId,email,city,region,country,postal,occasionDate,birthday,anniversary,bookedRaw]=cells
   if(!cells.some(Boolean))return
   const number=+$('firstRow').value+j+1,start=reportDate(arrival),end=reportDate(departure)
   const omit=reason=>excluded.push('Row '+number+' · '+reason)
@@ -132,17 +149,19 @@ function previewReport(){
   const included=match?.[2]||''
   const hint=data.rates.filter(r=>r[2]&&notes.toLowerCase().includes(r[2].toLowerCase())).map(r=>r[2])
   const state=end===day||/depart|check[ -]?out/i.test(status)?'Departure':start===day||/arrival|arriving/i.test(status)?'Arrival':start&&day>start||/stay[ -]?over|in[ -]?house/i.test(status)?'Stayover':'Verify timing'
-  const task=[...new Set([included,pkg].filter(Boolean))].join(' + ')
-  const record={service:day,checked:[],guest:full||[first,last].filter(Boolean).join(" "),unitType,partySize:partySize||[adults&&adults+(adults==="1"?" adult":" adults"),children&&children!=="0"&&children+(children==="1"?" child":" children")].filter(Boolean).join(", "),start,end,room,rate,notes,pkg,arrival,departure,status,id,state,task,hint,number,unmapped:!match,review:!!(notes||!match||pkg||state!=='Arrival'),done:false}
+  const task=[...new Set([included,pkg].filter(v=>v&&!/^(none|n\/a|no package|0|-)$/i.test(v.trim())))].join(' + ')
+  const booked=reportDate(bookedRaw.replace(/^(\d{4}-\d\d-\d\d)T/,'$1 '))
+  const record={service:day,booked:booked==='?'?'':booked,guestId,email,city,region,country,postal,occasionDate:annualField(occasionDate),birthday:annualField(birthday),anniversary:annualField(anniversary),daily,request,occasion,checked:[],guest:full||[first,last].filter(Boolean).join(" "),unitType,partySize:partySize||[adults&&adults+(adults==="1"?" adult":" adults"),children&&children!=="0"&&children+(children==="1"?" child":" children")].filter(Boolean).join(", "),start,end,room,rate,notes,pkg,arrival,departure,status,id,state,task,hint,number,unmapped:!match,review:!!(daily||request||occasion||notes||!match||pkg||state!=='Arrival'),done:false}
   calendarImport.push(record)
   if(start&&end&&(day<start||day>end))return omit("Outside selected day")
   pendingRows.push(record)
  })
  pendingRows.sort((a,b)=>a.room.localeCompare(b.room,'en',{numeric:true}))
  area.innerHTML=`<p class="muted">${[0,1,2].map(k=>importFields[k][0]+': '+esc($('col'+k).selectedOptions[0].textContent)).join(' · ')}</p><h3>Preview · ${pendingRows.length} rows for ${fmt(day)}</h3>
+ ${calendarImport.some(r=>r.start&&(!r.booked||r.booked>r.start))?'<p class="danger">Some booking dates are missing, invalid or after check-in. Check the Booking date column for short-notice alerts.</p>':''}
  ${unknown.size?'<p class="danger">Unmapped rates: '+esc([...unknown].join(', '))+'. Use Manage rate types to define their packages, then refresh this preview.</p>':''}
  ${excluded.length?`<details><summary>${excluded.length} excluded from this day · Review reasons</summary>${excluded.map(x=>'<p>'+esc(x)+'</p>').join('')}</details>`:''}
- <div class="reportScroll">${pendingRows.map(r=>`<div class="item"><b>Room ${esc(r.room||"unassigned")} · ${esc(r.rate||'No rate')} · ${r.state}</b><p>${esc(r.task||(r.unmapped?'Verify rate':'No included package'))}</p><p class="rawNote">${esc(r.notes)}</p></div>`).join('')}</div>
+ <p class="muted">The staff app saves mapped guest details and annual dates in Guests &amp; stays. Check column matches before saving. Email opt-in is separate.</p><div class="reportScroll">${pendingRows.map(r=>`<div class="item"><b>Room ${esc(r.room||"unassigned")} · ${esc(r.rate||'No rate')} · ${r.state}</b><p>${esc(r.task||(r.unmapped?'Verify rate':'No included package'))}</p><p class="rawNote">${esc(r.notes)}</p>${extraNotes(r)}</div>`).join('')}</div>
  <div class="row">${prep&&calendarImport.length?importOptions():''}<button onclick="previewReport()">Refresh preview</button><button onclick="rateList()">Manage rate types</button>${storageReady&&(calendarImport.length||inactiveRows.length)?'<button class="primary" id="saveImport" onclick="useReport()">Save to calendar</button>':''}</div>
  <small>${inactiveRows.length?inactiveRows.length+" matching inactive rows will be removed. ":""}Save all ${calendarImport.length} valid rows across all dates. Rows without both dates appear only on the service day.</small>`
 }
@@ -153,9 +172,9 @@ function prepView(){
 }
 function drawPrep(){
  const q=$('prepQuery').value.toLowerCase().trim(),filter=$('prepFilter').selectedIndex,rate=$('prepRate')
- const visible=prep.rows.map((r,i)=>({r,i})).filter(({r})=>(!rate.selectedIndex||rate.selectedOptions[0].textContent===(r.rate||'No rate'))&&[true,!!(r.task||r.notes),r.review&&!r.done,!r.done,r.done][filter]&&[r.room,r.rate,r.task,r.notes,r.id].join(' ').toLowerCase().includes(q))
- $('hkResults').innerHTML=`<div class="eyebrow">The Saint George Hotel · WebRezPro import</div><h2>Housekeeping · ${fmt(prep.day)}</h2><progress aria-label="Completed rooms" max="${prep.rows.length}" value="${prep.rows.filter(r=>r.done).length}"></progress><small>${prep.rows.filter(r=>r.done).length} of ${prep.rows.length} completed overall</small><p>${visible.length} of ${prep.rows.length} rows · ${visible.filter(x=>x.r.task).length} with packages · ${visible.filter(x=>x.r.review&&!x.r.done).length} to review · ${visible.filter(x=>x.r.done).length} completed</p>
- ${visible.map(({r,i})=>`<article class="hkRow item"><div><span class="pill">${r.state}</span><h2>Room ${esc(r.room||"unassigned")}</h2><small>${esc(r.guest||'Guest name missing')} · ${esc(r.rate||'No rate')} · Row ${r.number}</small>${r.unmapped?'<p class="danger">Unmapped rate</p>':''}</div><div><b>${esc(r.task||'No package mapped')}</b>${r.hint.length?'<p>Note mentions · '+esc(r.hint.join(', '))+'</p>':''}<p class="danger">${r.review&&!r.done?'Verify before setup':''}</p></div><div><b>Reservation notes</b><p>${esc(r.notes||'—')}</p></div><label class="taskline"><input type="checkbox" ${r.done?'checked':''} onchange="markPrep(${i},this)">${r.done?'Completed':'Mark done'}</label></article>`).join('')||'<p>No matching rooms.</p>'}`
+ const visible=prep.rows.map((r,i)=>({r,i})).filter(({r})=>(!rate.selectedIndex||rate.selectedOptions[0].textContent===(r.rate||'No rate'))&&[true,!!(r.task||r.notes||r.daily||r.request||r.occasion),r.review&&!r.done,!r.done,r.done][filter]&&[r.room,r.rate,r.task,r.notes,r.daily,r.request,r.occasion,r.id].join(' ').toLowerCase().includes(q))
+ $('hkResults').innerHTML=`<div class="eyebrow">The Saint George Hotel · Saved calendar</div><h2>Housekeeping · ${fmt(prep.day)}</h2><progress aria-label="Completed rooms" max="${prep.rows.length}" value="${prep.rows.filter(r=>r.done).length}"></progress><small>${prep.rows.filter(r=>r.done).length} of ${prep.rows.length} completed overall</small><p>${visible.length} of ${prep.rows.length} rows · ${visible.filter(x=>x.r.task).length} with packages · ${visible.filter(x=>x.r.review&&!x.r.done).length} to review · ${visible.filter(x=>x.r.done).length} completed</p>
+ ${visible.map(({r,i})=>`<article class="hkRow item"><div><span class="pill">${r.state}</span><h2>Room ${esc(r.room||"unassigned")}</h2><small>${esc(r.guest||'Guest name missing')} · ${esc(r.rate||'No rate')} · ${r.gmail?'Gmail':'Row '+r.number}</small>${r.unmapped?'<p class="danger">Unmapped rate</p>':''}</div><div><b>${esc(r.task||'No package mapped')}</b>${r.hint?.length?'<p>Note mentions · '+esc(r.hint.join(', '))+'</p>':''}<p class="danger">${r.review&&!r.done?'Verify before setup':''}</p></div><div><b>Reservation notes</b><p>${esc(r.notes||'—')}</p>${extraNotes(r)}</div><label class="taskline"><input type="checkbox" ${r.done?'checked':''} onchange="markPrep(${i},this)">${r.done?'Completed':'Mark done'}</label></article>`).join('')||'<p>No matching rooms.</p>'}`
 }
 function sampleImport(){
  const d=today()
@@ -167,4 +186,7 @@ function sampleImport(){
   ['DEMO-104','Drew Example','115','King','1',d,add(d,3),'UNKNOWN','Ask front desk about package','']
  ]
  return readReport(new File([rows.map(row=>row.join(',')).join('\n')],'sample.csv'))
+}
+function extraNotes(r){
+ return [['Daily notes',r.daily],['Guest requests',r.request],['Special occasions',r.occasion]].map(([name,val])=>val?'<p><b>'+name+'</b> · '+esc(val)+'</p>':'').join('')
 }

@@ -4,10 +4,11 @@ let revision=0,savingCalendar=false,storageReady=false
 const localStore=location.protocol==='file:'
 const storageLabel=localStore?'this browser':'this computer'
 const changedElsewhere='The calendar changed in another window. Refresh before saving again.'
-async function calendarStore(value){
+async function calendarStore(value,options){
  const write=value!==undefined
  if(!localStore){
-  const response=await fetch('/api/calendar',{method:write?'POST':'GET',headers:{'Content-Type':'application/json'},body:write?JSON.stringify({revision,value}):undefined,cache:'no-store',signal:AbortSignal.timeout(15000)})
+  const response=await fetch('/api/calendar',{method:write?'POST':'GET',headers:{'Content-Type':'application/json'},body:write?JSON.stringify({revision,value,...options}):undefined,cache:'no-store',signal:AbortSignal.timeout(15000)})
+  if(response.status===422)throw Error(paymentWarning)
   if(!response.ok)throw Error(response.status===409?changedElsewhere:'Calendar database unavailable. Check the server or try a smaller file.')
   return response.json()
  }
@@ -54,15 +55,15 @@ function setPrepDate(day){
  prep.day=day
  prep.rows=prep.calendar.filter(r=>covers(r,day)).map(r=>{
   const state=!r.start||!r.end?r.state:r.end===day?'Departure':r.start===day?'Arrival':'Stayover'
-  return {...r,state,done:r.checked.includes(day),review:!!(r.notes||r.unmapped||r.pkg||state!=='Arrival')}
+  return {...r,state,done:r.checked.includes(day),review:!!(r.daily||r.request||r.occasion||r.notes||r.unmapped||r.pkg||state!=='Arrival')}
  }).sort((a,b)=>a.room.localeCompare(b.room,'en',{numeric:true}))
 }
 function savedSummary(){
  const dates=prep.calendar.flatMap(r=>r.start&&r.end?[r.start,r.end]:[r.service]).sort()
- return `<div class="item savedInfo"><span class="pill green">Saved on ${storageLabel}</span> <b>${prep.calendar.length} reservations</b> · ${fmt(dates[0])} – ${fmt(dates.at(-1))}<br><small>Last import ${esc(new Date(prep.saved).toLocaleString())} · No live synchronization</small></div>`
+ return `<div class="item savedInfo"><span class="pill green">Saved on ${storageLabel}</span> <b>${prep.calendar.length} reservations</b>${dates.length?' · '+fmt(dates[0])+' – '+fmt(dates.at(-1)):''}<br><small>Last updated ${esc(new Date(prep.saved).toLocaleString())} · ${prep.calendar.filter(r=>r.gmail).length} from Gmail</small></div>`
 }
 function importOptions(){
- return '<label>Update calendar<select id="importMode"><option value="merge">Add or update stays · keep other dates</option><option value="replace">Replace all saved stays with this report</option></select><small>Updates match by reservation ID and room, or by guest, room and dates without an ID. Unlisted stays are kept. Cancellations need a matching ID and room. Use Replace for a complete new report.</small></label>'
+ return '<label>Update calendar<select id="importMode"><option value="merge">Add or update stays · keep other dates</option><option value="replace">Replace all saved stays with this report</option></select><small>Updates match by reservation ID and room, or by guest, room and dates without an ID. A unique ID can link a Gmail stay to a newly assigned room. Unlisted stays are kept. Cancellations need a matching ID and room. Use Replace for a complete new report.</small></label>'
 }
 function stayKey(r){
  const date=r.start&&r.end?[r.start,r.end]:[r.service]
@@ -78,24 +79,43 @@ function mergeCalendar(previous,incoming,replace){
   }
   return map
  }
+ // Match a single email reservation to its report row even if the room was assigned later.
+ const emails=new Map(),counts=new Map()
+ const ref=r=>r.id?.trim().toLowerCase()
+ for(const r of previous)if(r.gmail&&ref(r))emails.set(ref(r),emails.has(ref(r))?null:r)
+ for(const r of incoming)counts.set(ref(r),(counts.get(ref(r))||0)+1)
+ const replaced=new Set()
+ incoming=incoming.map(r=>{
+  const old=emails.get(ref(r))
+  if(!old||counts.get(ref(r))!==1||old.room&&r.room&&old.room!==r.room)return r
+  replaced.add(old)
+  const merged={...r}
+  for(const key of ['guest','room','unitType','partySize','rate','notes','request','occasion','start','end','booked'])merged[key]||=old[key]
+  if(!r.rate&&!r.pkg&&!r.task)merged.task=old.task
+  if(!r.booked&&old.estimated)merged.estimated=true
+  return merged
+ })
  const before=group(previous),after=group(incoming)
- const result=replace?[]:previous.filter(r=>!after.has(stayKey(r)))
- const setup=r=>JSON.stringify([r.guest,r.start,r.end,r.room,r.unitType,r.partySize,r.rate,r.task,r.notes])
+ const result=replace?[]:previous.filter(r=>!replaced.has(r)&&!after.has(stayKey(r)))
+ const setup=r=>JSON.stringify([r.guest,r.start,r.end,r.room,r.unitType,r.partySize,r.rate,r.task,r.notes,r.daily,r.request,r.occasion])
  for(const [key,rows] of after){
   for(const r of rows){
-   const same=before.get(key)?.find(old=>setup(old)===setup(r))
-   result.push({...r,checked:same?[...same.checked]:[]})
+   const prior=before.get(key)||[]
+   const same=prior.find(old=>setup(old)===setup(r))
+   const original=same||(prior.length===1&&prior[0].guest===r.guest?prior[0]:null)
+   result.push({...r,booked:r.booked||original?.booked||'',checked:same?[...same.checked]:[]})
   }
  }
  return result
 }
-async function commitCalendar(value){
+async function commitCalendar(value,options){
  if(!storageReady||savingCalendar)return false
  savingCalendar=true
  document.body.inert=true
  try{
+  if(value&&paymentRisk(value.rows))throw Error(paymentWarning)
   if(value&&(value.rows.length>10000||JSON.stringify(value).length>24000000))throw Error('Calendar too large. Use a smaller report or replace the existing calendar.')
-  const next=await calendarStore(value)
+  const next=await calendarStore(value,options)
   revision=next.revision
   return true
  }catch(error){
@@ -112,10 +132,10 @@ async function useReport(){
  const remaining=old.filter(r=>!removed.has(JSON.stringify([r.id,r.room])))
  if(!replace&&old.length!==remaining.length&&!confirm('Remove '+(old.length-remaining.length)+' saved stays marked canceled or inactive with matching reservation IDs and rooms?'))return
  const rows=mergeCalendar(remaining,calendarImport,replace)
- if(!rows.length)return eraseCalendar()
+ if(!rows.length)return eraseCalendar({removed:inactiveRows})
  const saved=Date.now(),selected=$('serviceDay').value
  const day=!calendarImport.length||calendarImport.some(r=>covers(r,selected))?selected:calendarImport.map(r=>r.start&&r.end?r.start:r.service).sort()[0]
- if(!await commitCalendar({rows,saved,day}))return
+ if(!await commitCalendar({rows,saved,day},{removed:inactiveRows}))return
  prep={calendar:rows,saved}
  setPrepDate(day);calendarReset(day);releaseFile();render();window.scrollTo(0,0)
  notify('Calendar saved · '+rows.length+' reservations')
@@ -124,15 +144,47 @@ async function markPrep(i,control){
  const row=prep.rows[i],checked=row.checked.filter(d=>d!==prep.day)
  if(control.checked)checked.push(prep.day)
  const rows=prep.calendar.map(r=>r.checked===row.checked?{...r,checked}:r)
- if(await commitCalendar({rows,saved:prep.saved,day:prep.day})){
-  prep.calendar=rows;setPrepDate(prep.day)
+ if(await commitCalendar({rows,saved:prep.saved,day:prep.day},{checkOnly:true})){
+  prep.calendar=rows;setPrepDate(prep.day);updateAlerts()
  }
  drawPrep()
 }
 function clearPrep(){
- box('Clear saved calendar?',`<p>Remove all ${prep.calendar.length} imported reservations, packages, notes and daily checks from the active calendar on ${storageLabel}? Demo stays and backups are unaffected.</p><button class="danger" onclick="eraseCalendar()">Clear list</button> <button onclick="closeBox()">Cancel</button>`)
+ box('Clear saved calendar?',`<p>Remove all ${prep.calendar.length} imported reservations, packages, notes and daily checks from the active calendar on ${storageLabel}? Guest profiles, past visits, demo stays and backups are kept.</p><button class="danger" onclick="eraseCalendar()">Clear list</button> <button onclick="closeBox()">Cancel</button>`)
 }
-async function eraseCalendar(){
- if(!await commitCalendar(null))return
+async function eraseCalendar(options){
+ if(!await commitCalendar(null,options))return
  prep=null;calendarReset();closeBox();releaseFile();render()
+}
+
+let loadingUpdates=false
+async function receiveCalendar(version){
+ const editing=()=>savingCalendar||$('modal').open||workbook||frontOnly||!!$('fileStatus')?.textContent&&!!$('mapping')?.childElementCount
+ if(!storageReady||loadingUpdates||!(version>revision)||editing())return
+ loadingUpdates=true
+ try{
+  const record=await calendarStore()
+  if(!record||record.revision<=revision||editing())return
+  const day=prep?.day||$('hkDay')?.value||cal.from
+  revision=record.revision
+  prep=record.value?{calendar:record.value.rows,saved:record.value.saved}:null
+  if(prep)setPrepDate(day)
+  if([0,7,12,13].includes(tab)){
+   const focused=document.activeElement
+   const keep=focused?.id,position=focused?.selectionStart
+   const filters=['prepQuery','prepRate','prepFilter'].map(id=>[id,$(id)?.value])
+   render()
+   if(tab===12&&prep){
+    for(const [id,val] of filters)if(val!=null)$(id).value=val
+    if($('prepRate').selectedIndex<0)$('prepRate').selectedIndex=0
+    drawPrep()
+   }
+   if(keep&&$(keep)){
+    $(keep).focus({preventScroll:true})
+    if(position!=null)$(keep).setSelectionRange(position,position)
+   }
+  }else{monthDraw();updateAlerts()}
+  notify('Saved calendar updated')
+ }catch{notify('Calendar refresh failed. Check the staff connection.')}
+ finally{loadingUpdates=false}
 }

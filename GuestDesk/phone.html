@@ -8,5 +8,5 @@
 <section class="card"><h2>My requests</h2><div id="mine" aria-live="polite"></div></section></div>
 <section class="card" id="info"></section><div class="guestBottom"><button onclick="compose('Feedback')">Share feedback</button></div>
 <p class="muted">Wi-Fi pilot · Sample room only. Use fictional details. Requests go to the computer running GuestDesk, not the hotel.</p></div>
-<dialog id="compose"><form id="send"><div class="row"><h2 id="title"></h2><button type="button" class="right" onclick="el('compose').close()">Cancel</button></div><div class="row item" id="choices"></div><label>Request or message<textarea id="text" maxlength="1000" required></textarea></label><p id="error" role="alert"></p><button class="primary" id="submit">Send to desk</button></form></dialog>
-<script src="guide.js"></script><script src="phone.js"></script></body></html>
+<dialog id="compose"><form id="send"><div class="row"><h2 id="title"></h2><button type="button" class="right" onclick="el('compose').close()">Cancel</button></div><div class="row item" id="choices"></div><label>Request or message · Never include payment or bank information<textarea id="text" maxlength="1000" required></textarea></label><p id="error" role="alert"></p><button class="primary" id="submit">Send to desk</button></form></dialog>
+<script src="guide.js"></script><script src="payment-guard.js"></script><script src="phone.js"></script></body></html>
