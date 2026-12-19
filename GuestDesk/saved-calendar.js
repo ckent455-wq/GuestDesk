@@ -103,7 +103,10 @@ function mergeCalendar(previous,incoming,replace){
    const prior=before.get(key)||[]
    const same=prior.find(old=>setup(old)===setup(r))
    const original=same||(prior.length===1&&prior[0].guest===r.guest?prior[0]:null)
-   result.push({...r,booked:r.booked||original?.booked||'',checked:same?[...same.checked]:[]})
+   const next={...r,booked:r.booked||original?.booked||'',checked:same?[...same.checked]:[]}
+   if(original?.preparedPackage===packageKey(next,next.task))next.preparedPackage=original.preparedPackage
+   if(original?.shortHandled===shortKey(next))next.shortHandled=original.shortHandled
+   result.push(next)
   }
  }
  return result
@@ -143,7 +146,9 @@ async function useReport(){
 async function markPrep(i,control){
  const row=prep.rows[i],checked=row.checked.filter(d=>d!==prep.day)
  if(control.checked)checked.push(prep.day)
- const rows=prep.calendar.map(r=>r.checked===row.checked?{...r,checked}:r)
+ const change={checked}
+ if(row.task&&prep.day===(row.start&&row.end?row.start:row.service))change.preparedPackage=control.checked?packageKey(row,row.task):''
+ const rows=prep.calendar.map(r=>r.checked===row.checked?{...r,...change}:r)
  if(await commitCalendar({rows,saved:prep.saved,day:prep.day},{checkOnly:true})){
   prep.calendar=rows;setPrepDate(prep.day);updateAlerts()
  }

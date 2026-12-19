@@ -2,7 +2,7 @@
 const {execFileSync}=require('node:child_process')
 const path=require('node:path')
 const {createHash}=require('node:crypto')
-const {bookingNotices}=require('./booking-rules.js')
+const {bookingNotices,packageReady}=require('./booking-rules.js')
 const clock=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
 const local=now=>clock.format(now).replace(',','')
 const add=(day,n)=>new Date(Date.parse(day)+86400000*n).toISOString().slice(0,10)
@@ -108,7 +108,7 @@ function weekly(db,deliver=gmail,syncCalendar){
    const stays=rows.filter(r=>{const [a,b]=range(r);return a<=day&&day<=b})
    const lines=stays.map(r=>{
     const state=r.start&&r.end?day===r.end?'Departure':day===r.start?'Arrival':'Stayover':r.state
-    return [room(r),state,r.checked?.includes(day)?'Checked':'Unchecked',r.task].filter(Boolean).join(' · ')
+    return [room(r),state,r.checked?.includes(day)?'Checked':'Unchecked',r.task,packageReady(r,r.task)&&'Package prepared'].filter(Boolean).join(' · ')
    })
    sections[1].push(dayName(day)+' — '+(lines.length?lines.length+' stays\n  '+lines.join('\n  '):'No saved stays'))
   }

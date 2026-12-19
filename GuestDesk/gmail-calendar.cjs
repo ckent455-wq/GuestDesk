@@ -46,6 +46,8 @@ function applyReservation(db,directory,event){
   if(old){
    const same=['guest','room','start','end','task','notes','request','occasion','rate','unitType','partySize'].every(k=>old[k]===next[k])
    if(same)next.checked=old.checked
+   if(old.preparedPackage&&old.task===next.task&&old.room===next.room&&old.start===next.start)next.preparedPackage=old.preparedPackage
+   if(old.shortHandled&&old.start===next.start&&old.booked===next.booked)next.shortHandled=old.shortHandled
    if(JSON.stringify(old)===JSON.stringify(next))return {row:old}
    if(old.room!==next.room||old.id!==next.id)removed.push(old)
    rows[rows.indexOf(old)]=next

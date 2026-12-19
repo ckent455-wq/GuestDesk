@@ -16,4 +16,26 @@ function bookingNotices(records,day){
  items.sort((a,b)=>a.arrival.localeCompare(b.arrival)||String(a.r.room).localeCompare(String(b.r.room),'en',{numeric:true}))
  return {items,unknown}
 }
-if(typeof module!=='undefined')module.exports={bookingNotices}
+// Alert actions are independent of the booking events that trigger email.
+function packageKey(r,pack){
+ return JSON.stringify([r.start||r.service,r.room,pack])
+}
+function packageReady(r,pack){
+ return !!pack&&r.preparedPackage===packageKey(r,pack)
+}
+function shortKey(r){
+ return JSON.stringify([r.start,r.booked])
+}
+function deskNotices(records,day){
+ const {items,unknown}=bookingNotices(records,day)
+ const open=[],completed=[]
+ for(const item of items){
+  const {r,short,pack}=item
+  const prepared=packageReady(r,pack)
+  const handled=short&&r.shortHandled===shortKey(r)
+  if(prepared||handled)completed.push({...item,prepared,handled})
+  if(short&&!handled||pack&&!prepared)open.push({...item,short:short&&!handled,pack:prepared?'':pack,prepared,handled})
+ }
+ return {items:open,completed,unknown}
+}
+if(typeof module!=='undefined')module.exports={bookingNotices,packageReady}

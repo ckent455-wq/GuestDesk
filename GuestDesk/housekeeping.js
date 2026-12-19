@@ -14,11 +14,15 @@ function rateText(r){
  return rate?rate.slice(0,2).join(' · '):'Unassigned rate'
 }
 const hkRequests=r=>data.inbox.filter(x=>meta(x).stayKey===r.uid&&typeOf(x)===1)
+function stayPackages(r){
+ return [...new Set([data.rates[r.rate-1]?.[2],r.addOn].filter(Boolean))].join(' + ')
+}
 function hkFields(r){
  return `<label>Booking date<input type="date" id="bookedOn" value="${esc(r.booked||'')}"></label><label>Room type<input id="unitType" maxlength="90" placeholder="e.g. King suite" value="${esc(r.unitType||'')}"></label><label>Guests in room<input id="partySize" type="number" min="1" max="99" value="${esc(r.partySize||'')}"></label><label>Rate type<select id="stayRate">${picks(['Unassigned rate',...data.rates.map(a=>a.slice(0,2).join(' · '))],r.rate||0)}</select></label>
+ <label>Additional package<input id="stayPackage" maxlength="180" placeholder="e.g. Flowers or breakfast" value="${esc(r.addOn||'')}"></label>
  <label>Reservation notes · staff only, printed on housekeeping report<textarea id="stayNotes" placeholder="e.g. Extra pillows before arrival" maxlength="1600">${esc(r.notes||'')}</textarea></label>`
 }
-function hkRead(r){r.booked=$('bookedOn').value;r.unitType=$('unitType').value.trim();r.partySize=$('partySize').value;r.rate=+$('stayRate').value;r.notes=$('stayNotes').value.trim()}
+function hkRead(r){r.addOn=$('stayPackage').value.trim();r.booked=$('bookedOn').value;r.unitType=$('unitType').value.trim();r.partySize=$('partySize').value;r.rate=+$('stayRate').value;r.notes=$('stayNotes').value.trim()}
 function housekeeping(){
  if(prep)return importPanel()+prepView()
  return importPanel()+`<section class="card hkControls"><div class="row"><h2>Housekeeping report</h2><button class="right" onclick="rateList()">Manage rate types</button><button class="primary" onclick="window.print()">Print report</button></div>
@@ -39,7 +43,7 @@ function hkDraw(){
   if(day<r.start||day>r.end)continue
   const state=day===r.end?'Departure':day===r.start?'Arrival':'Stayover'
   if(rate>=0&&r.rate!==rate||status!=='All stays'&&status!==state)continue
-  const guest=data.desk.contacts[r.contact].name,pack=data.rates[r.rate-1]?.[2],requests=hkRequests(r)
+  const guest=data.desk.contacts[r.contact].name,pack=stayPackages(r),requests=hkRequests(r)
   if($('hkOnly').checked&&!pack&&!requests.length&&!r.notes)continue
   if(![r.room||'Unassigned',guest,nameOf(r),rateText(r),pack,r.notes,...requests.map(x=>x[2]+' '+meta(x).decision)].join(' ').toLowerCase().includes(q))continue
   rows.push({r,state,guest,pack,requests})
@@ -50,7 +54,7 @@ function hkDraw(){
  <p>${['Arrival','Stayover','Departure'].map(s=>s+'s: '+rows.filter(x=>x.state===s).length).join(' · ')}</p>
  ${conflictsToday.length?'<p class="danger">Booking conflict tonight · '+conflictsToday.map(c=>c.room?'Room '+c.room:'Over capacity').join(', ')+'</p>':''}
  ${rows.map(({r,state,guest,pack,requests})=>`<article class="hkRow item"><div><span class="pill">${state}</span><h2>${r.room?'Room '+r.room:'Unassigned'}</h2><b>${esc(guest)}</b><br><small>${nameOf(r)}<br>${datesOf(r)}</small></div>
- <div><h3>${esc(rateText(r))}</h3>${pack?'<p>Included · '+esc(pack)+'</p>':''}
+ <div><h3>${esc(rateText(r))}</h3>${pack?'<p>Included · '+esc(pack)+(packageReady(r,pack)?' · Prepared':'')+'</p>':''}
  ${requests.map(x=>`<p><b>${meta(x).decision}${x[3]?' · Resolved':''}</b> · ${esc(x[2])} <button class="link" onclick="thread(${data.inbox.indexOf(x)})">Review</button></p>`).join('')}
  ${!requests.length&&!pack?'<small>No package or request recorded</small>':''}</div>
  <div><b>Reservation notes</b><p>${esc(r.notes||'—')}</p></div><button onclick="hkEdit(${r.id})">Edit stay</button></article>`).join('')||'<p>No matching reservations. Choose another date or clear the filters.</p>'}`

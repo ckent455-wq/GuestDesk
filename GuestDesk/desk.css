@@ -84,6 +84,28 @@ input,textarea,select{font-size:16px}
 @media(max-width:395px){.fast button{overflow-wrap:anywhere}.fast{grid-template-columns:.8fr 1fr 1.25fr .85fr 1fr}}
 @media print{#shortcuts,.manual>summary{display:none}}
 #menuToggle{display:none}
+#lessons{max-width:800px}
+#lessons h2{margin-bottom:4px}
+#lessons input{width:100%;margin:4px 0 10px}
+#lessons details{margin:10px 0;padding:0}
+#lessons summary{cursor:pointer;font-size:17px;font-weight:600;padding:16px 20px}
+#lessons summary::marker,#lessons li::marker{color:var(--hotel-red);font-weight:700}
+#lessons ol{padding:0 24px 0 44px;margin:0}
+#lessons li{padding:3px 0 7px 6px}
+#lessons details p{margin:8px 20px 16px;background:#f7f6f4;border-radius:8px;padding:12px}
+#lessons details>button,#lessons details>b{display:inline-block;margin:0 20px 18px}
+#lessons [hidden]{display:none}
+#welcomeTour{width:92%;max-width:1200px;margin:16px auto 0;border-radius:16px;padding:18px 22px;background:#fff;border:1px solid #e3d9d6;border-left:5px solid var(--hotel-red)}
+#welcomeTour b{color:var(--hotel-red)}
+#welcomeTour h2{margin:6px 0}
+#welcomeTour p{max-width:70ch;margin:4px 0 16px}
+#welcomeTour.guided{position:fixed;z-index:32;bottom:12px;left:50%;transform:translateX(-50%);max-width:510px;margin:0;padding:14px 18px;max-height:52dvh;overflow:auto;box-shadow:0 6px 32px #21130e45}
+#welcomeTour.guided h2{font-size:20px;margin:3px 0}
+#welcomeTour.guided p{margin:3px 0 10px}
+main:has(#welcomeTour.guided){padding-bottom:55vh}
+body button.tourTarget{position:relative;z-index:30;outline:4px solid #ffcb59;outline-offset:4px;box-shadow:0 0 0 4px white,0 0 0 10px #6b4200,0 0 0 150vmax #19111499}
+@media(max-height:520px){#welcomeTour.guided{padding:6px 12px;font-size:13px;bottom:4px}#welcomeTour.guided button{padding:4px 10px}}
+@media print{#welcomeTour{display:none}body button.tourTarget{box-shadow:none;outline:none}}
 #view:has(#mapping:not(:empty)) .manual{display:none}
 @media(max-width:760px){
  body:not(.guestOnly) aside{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:6px 14px}

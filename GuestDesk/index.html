@@ -57,7 +57,7 @@ function closeBox(){activeStayKey=null;activeGuest="Jamie Park";$('modal').close
 function resetDemo(){box('Reset the workspace?',`<p>Reset demo content? Saved imports and daily checks will stay intact.</p><button class="primary" onclick="releaseFile();category=filter=0;calendarReset();data=seed();data.stays=sampleStays();previews.clear();section=template=formIndex=filter=0;go(0)">Reset demo</button>`)}
 function go(i){toggleMenu(false);if(frontOnly&&i!==1)return;closeBox();if(i===1)category=0;tab=i;render();window.scrollTo(0,0)}
 const openCount=()=>data.inbox.filter(x=>!x[3]).length
-function render(){releaseFile();prepareDesk();prepareHousekeeping();save();document.querySelector('nav').innerHTML=labels.map((t,i)=>`<button class="${tab===i?'active':''}" onclick="filter=0;go(${i})">${icon(i)}${t}</button>`).join('');$('view').innerHTML=(tab?'<h1>'+labels[tab]+'</h1>':'')+[home,inbox,automation,emails,forms,guest,report,bookingView,people,marketing,insights,settings,housekeeping,calendarPage][tab]();if(tab===3)preview();if(tab===5)drawPhone();if(tab===7)drawBookings();updateAlerts();finishDesk();staffTools();liveView();calendarInit();weeklyOverview();instantStatus();gmailStatus();loadDirectory()}
+function render(){releaseFile();prepareDesk();prepareHousekeeping();save();document.querySelector('nav').innerHTML=labels.map((t,i)=>`<button class="${tab===i?'active':''}" onclick="filter=0;go(${i})">${icon(i)}${t}</button>`).join('');$('view').innerHTML=(tab?'<h1>'+labels[tab]+'</h1>':'')+[home,inbox,automation,emails,forms,guest,report,bookingView,people,marketing,insights,settings,housekeeping,calendarPage,tutorialPage][tab]();if(tab===3)preview();if(tab===5)drawPhone();if(tab===7)drawBookings();updateAlerts();finishDesk();staffTools();liveView();calendarInit();weeklyOverview();instantStatus();gmailStatus();loadDirectory()}
 
 function stats(){return '<div class="stats">'+[['Open items',openCount()],['Active workflows',data.active.filter(Boolean).length+' / 3'],['Email previews',data.runs.filter(x=>x.sent).length],['Guest submissions',data.inbox.length]].map(([t,v])=>`<div class="card"><small>${t}</small><b>${v}</b></div>`).join('')+'</div>'}
 function home(){return `<section class="hero"><img src="saint-george.jpg" alt="The Saint George Hotel on Main Street in Weston, Missouri"><div><span class="eyebrow">Hotel overview</span><h1>${overviewDate()}</h1></div></section>${dateOverview()}<section class="card" id="weeklyCard" style="margin:16px 0"></section><div class="grid"><section class="card"><div class="row"><h2>Needs attention · Live inbox</h2><button class="link right" onclick="filter=0;go(1)">View all →</button></div>${rows(3)}</section><section class="card"><h2>Guest experience</h2>${[3,4,5,2].map((n,i)=>`<button class="action" onclick="go(${n})">${icon(n)}${['Edit an email','Manage forms','Build guest pages','Manage automations'][i]}<span>→</span></button>`).join('')}</section></div>`}
@@ -168,6 +168,7 @@ function edit(id){
  const r=data.stays.find(x=>x.id===id)||{id:nextId(),booked:today(),room:0,source:'Front desk',start:today(),end:add(today(),1)}
  show(id?nameOf(r):'Add test stay',`<label>Source<select id="source"><option>Front desk</option><option>Expedia</option></select></label><label>Room<select id="room"><option value="0">Unassigned</option>${rooms.map(n=>'<option>'+n+'</option>').join('')}</select></label><label>Check-in<input type="date" min="1000-01-01" max="9999-12-30" id="start" required value="${r.start}"></label><label>Check-out<input type="date" max="9999-12-31" id="end" required value="${r.end}"></label>${hkFields(r)}<p class="danger" role="alert" id="error"></p>`,'Save demo stay',()=>{
  const start=$('start').value,end=$('end').value
+ if($('bookedOn').value>start){$('error').textContent='Booking date cannot be after check-in.';return false}
  if(start>=end){$('error').textContent='Check-out must be after check-in.';return false}
  hkRead(r);Object.assign(r,{start,end,room:+$('room').value,source:$('source').value})
  if(!id)data.stays.push(r)
@@ -178,7 +179,7 @@ function edit(id){
 function removeStay(id){show('Remove test stay #'+id+'?','<p>This only changes the demo.</p>','Remove stay',()=>{data.stays.splice(data.stays.findIndex(x=>x.id===id),1);refreshBookings()})}
 
 data.stays??=sampleStays()
-function bookingView(){return `<section id="guestAlerts" class="card" aria-live="polite"></section><h2>Booking alerts</h2><div id="instantStatus"></div><div id="gmailStatus"></div><div id="bookingNotices"></div><h2>Booking conflicts · Demo stays</h2><div class="row"><small>RoomGaurd · 26 rooms · From tonight onward</small><button class="right" onclick="simulate()">Simulate Expedia booking</button><button class="primary" onclick="edit()">＋ Add stay</button></div>
+function bookingView(){return `<section id="guestAlerts" class="card" aria-live="polite"></section><div id="bookingNotices"></div><div id="instantStatus"></div><div id="gmailStatus"></div><h2>Booking conflicts · Demo stays</h2><div class="row"><small>RoomGaurd · 26 rooms · From tonight onward</small><button class="right" onclick="simulate()">Simulate Expedia booking</button><button class="primary" onclick="edit()">＋ Add stay</button></div>
 <div id="toast" role="alert" class="notice" hidden></div><div id="alerts"></div>
 <details class="card"><summary>Test an email &amp; preview SMS</summary><small>Use fictional details only. This local test reads the format shown below. Gmail and WebRezPro are disconnected.</small>
 <div class="row"><label style="flex:1">Example<select id="ref" onchange="fillExample()"></select></label>
@@ -200,7 +201,7 @@ function drawBookings(changed){
  if(hit)$('toast').innerHTML=`<div class="row"><b>${hit.room?'Double booking in room '+hit.room:'Hotel over capacity'} · ${fmt(hit.start)}</b><button class="right" onclick="$('toast').hidden=true">Dismiss</button></div>`
 
 }
-function refreshBookings(id){if(tab===13||tab===0){render();return}prepareHousekeeping();
+function refreshBookings(id){noticeFilter=0;if(tab===13||tab===0){render();return}prepareHousekeeping();
  prepareDesk()
  previews.clear()
  save()
@@ -218,7 +219,7 @@ function show(title,body,action,fn){
 }
 function updateAlerts(){
  const issues=conflicts(data.stays,today())
- const notices=bookingNotices(calendarData(!!prep),today())
+ const notices=deskNotices(calendarData(!!prep),today())
  showBookingNotices(notices)
  paintGuestAlerts((prep?0:issues.length)+notices.items.length)
  const visible=tab===0?notices.items.filter(x=>x.r.from<=cal.to&&x.r.to>=cal.from):notices.items
@@ -227,6 +228,8 @@ function updateAlerts(){
  const summary=[conflictsShown&&(issues[0].room?'Room '+issues[0].room+' double booked':'Hotel over capacity')+' · '+fmt(issues[0].start),noticeSummary(visible)].filter(Boolean).join(' · ')
  $('warning').innerHTML=!frontOnly&&n&&[0,1,6].includes(tab)?`<div class="row"><div><b>${n} booking alert${n===1?'':'s'}</b> · ${summary}</div><button class="right" onclick="go(7)">Review alerts →</button></div>`:''
 }
+if(location.hash==='#tutorials')tab=14
+if(location.hash==='#alerts')tab=7
 if(location.hash==='#calendar')tab=13
 if(location.hash==='#housekeeping')tab=12
 if(location.hash==='#inbox')tab=1
@@ -234,4 +237,7 @@ if(location.hash==='#guide'){tab=5;section=1}
 let lastDay=today()
 setInterval(()=>{if(lastDay!==today()){lastDay=today();updateAlerts();if(tab===7)drawBookings()}},60000)
 
-</script><script src="desk.js"></script><script src="xlsx.full.min.js"></script><script src="import.js"></script><script src="housekeeping.js"></script><script src="experience.js"></script><script src="qr.js"></script><script src="live.js"></script><script src="booking-rules.js"></script><script src="calendar.js"></script><script src="saved-calendar.js"></script><script src="weekly.js"></script><script src="directory.js"></script><script>startDesk()</script></html>
+</script><script src="desk.js"></script><script src="xlsx.full.min.js"></script><script src="import.js"></script><script src="housekeeping.js"></script><script src="experience.js"></script><script src="qr.js"></script><script src="live.js"></script><script src="booking-rules.js"></script><script src="calendar.js"></script><script src="saved-calendar.js"></script><script src="weekly.js"></script><script src="directory.js"></script><script>
+labels.push('Tutorials')
+paths.push('M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15')
+startDesk().then(offerTour)</script></html>
