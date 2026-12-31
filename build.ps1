@@ -10,8 +10,8 @@ New-Item -ItemType Directory -Path "$stage/runtime","$stage/GuestDesk" | Out-Nul
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive=[IO.Compression.ZipFile]::OpenRead($file)
 try{foreach($item in 'node.exe','LICENSE'){[IO.Compression.ZipFileExtensions]::ExtractToFile($archive.GetEntry("$node/$item"),"$stage/runtime/$item")}}finally{$archive.Dispose()}
-Copy-Item 'Start GuestDesk.cmd',README.md -Destination $stage
-Get-ChildItem GuestDesk -File | Where-Object {$_.Extension -in '.js','.html','.css','.jpg','.png','.csv','.txt','.json','.pem' -or $_.Name -in 'server.cjs','updater.cjs','weekly.cjs','directory.cjs','gmail.cjs','gmail-calendar.cjs','vault.cjs','staff.cjs'} | Where-Object {$_.Name -notmatch '^(calendar-preview|housekeeping|overview|inbox|import-preview|guest-mobile)\.png$'} | Copy-Item -Destination "$stage/GuestDesk"
+Copy-Item 'Start GuestDesk.cmd',README.md,HOTEL-REVIEW.md -Destination $stage
+Get-ChildItem GuestDesk -File | Where-Object {$_.Extension -in '.js','.html','.css','.jpg','.png','.csv','.txt','.json','.pem' -or $_.Name -in 'server.cjs','updater.cjs','weekly.cjs','directory.cjs','gmail.cjs','gmail-calendar.cjs','vault.cjs','staff.cjs','employees.cjs','ledger.cjs'} | Where-Object {$_.Name -notmatch '^(calendar-preview|housekeeping|overview|inbox|import-preview|guest-mobile)\.png$'} | Copy-Item -Destination "$stage/GuestDesk"
 New-Item -ItemType Directory -Path dist -Force | Out-Null
 # Use npm from the verified Node archive and the committed dependency lock.
 $tools=Join-Path $env:TEMP ("GuestDesk-npm-"+[guid]::NewGuid())

@@ -1,14 +1,15 @@
 'use strict'
-const {randomBytes,scryptSync,timingSafeEqual,createHmac}=require('node:crypto')
+const {randomBytes,timingSafeEqual,createHmac}=require('node:crypto')
 const fs=require('node:fs'),path=require('node:path')
 const idle=15*60*1000
 function staffAccess(db,dir,port){
  db.exec('CREATE TABLE IF NOT EXISTS staff_lock(id INTEGER PRIMARY KEY, verifier TEXT NOT NULL)')
  const get=()=>db.prepare("SELECT unseal('staff',verifier) v FROM staff_lock WHERE id=1").get()?.v
  let verifier=get()
+ const staff=require('./employees.cjs').employees(db,!!verifier)
  const file=path.join(dir,'staff-setup.txt')
  let code
- if(!verifier){
+ if(!verifier||staff.migrating()){
   code=fs.existsSync(file)?fs.readFileSync(file,'utf8').trim():randomBytes(10).toString('hex').match(/.{4}/g).join('-')
   if(!/^(?:[a-f0-9]{4}-){4}[a-f0-9]{4}$/.test(code))throw Error('Invalid staff setup file')
   if(!fs.existsSync(file))fs.writeFileSync(file,code+'\n',{mode:0o600,flag:'wx'})
@@ -18,9 +19,8 @@ function staffAccess(db,dir,port){
  // grant staff access, even though the cookie is replaced at sign-in.
  const used=new Map(),pending=new Map()
  function enrolledBrowser(req){
-  return !verifier&&pending.get(token(req))>Date.now()
+  return (!verifier||staff.migrating())&&pending.get(token(req))>Date.now()
  }
- const derive=(password,salt)=>scryptSync(password,salt,32,{N:131072,r:8,p:1,maxmem:192*1024*1024})
  let failures=0,blocked=0
  function token(req){
   return (req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(name+'='))?.slice(name.length+1)
@@ -30,12 +30,22 @@ function staffAccess(db,dir,port){
   for(const [id,s] of sessions)if(s.until<=now||s.limit<=now)sessions.delete(id)
   return sessions.has(token(req))
  }
+ function profile(req,site){
+  if(!valid(req))return null
+  const session=sessions.get(token(req))
+  if(req.headers['x-desk-session']&&req.headers['x-desk-session']!==session.view)return null
+  const p=staff.profile(session.user,site||req.headers['x-desk-property']||session.user.site)
+  return p&&{...p,view:session.view}
+ }
+ function revoke(id){
+  for(const [key,s] of sessions)if(s.user.id===id)sessions.delete(key)
+ }
  function handle(req,res,route,input,send){
   const now=Date.now()
   const cookie=(id,age)=>res.setHeader('Set-Cookie',name+'='+id+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+age)
   if(route==='/api/staff/setup'){
    const claim=input?.claim
-   if(verifier||!code||typeof claim!=='string'||!/^\d{10}\.[a-f0-9]{32}\.[a-f0-9]{64}$/.test(claim))return send(403)
+   if(!code||typeof claim!=='string'||!/^\d{10}\.[a-f0-9]{32}\.[a-f0-9]{64}$/.test(claim))return send(403)
    const [seconds,nonce,signature]=claim.split('.')
    const issued=Number(seconds)*1000
    if(issued>now||now-issued>=120000||used.has(nonce))return send(403)
@@ -52,32 +62,54 @@ function staffAccess(db,dir,port){
    if(blocked>now)return send(429,{error:'Too many attempts. Wait one minute and try again.'})
    const fail=()=>{
     if(++failures>=5){failures=0;blocked=now+60000}
-    return send(401,{error:verifier?'That passphrase didn’t match. Try again.':'Check the setup code or reopen GuestDesk Pilot from your desktop.'})
+    return send(401,{error:verifier?'Check your property ID, username and passphrase.':'Check the setup code or reopen GuestDesk Pilot from your desktop.'})
    }
    const password=input.password
    if(typeof password!=='string'||password.length>256||password.trim().length<15)return send(400,{error:'Use a passphrase of 15 to 256 characters.'})
-   if(!verifier){
+   const site=input.site??(verifier?'':'001'),username=String(input.user??(verifier?'':'manager')).trim().toLowerCase()
+   if(typeof site!=='string'||!/^\d{3}$/.test(site))return fail()
+   const account=staff.find(site,username)
+   if(!account?.enabled)return fail()
+   if(!verifier||staff.migrating()){
+    if(account.id!=='owner')return fail()
     if(!enrolledBrowser(req)){
      if(input.launch)return send(409,{error:'Setup expired. Reopen GuestDesk Pilot from your desktop.'})
      if(!code||input.code!==code)return fail()
     }
-    const salt=randomBytes(16).toString('base64')
-    const record=salt+':'+derive(password,salt).toString('base64')
-    db.prepare("INSERT INTO staff_lock VALUES(1,seal('staff',?))").run(record)
+    if(verifier){
+     if(!staff.good(input.previous)||!staff.match(input.previous,verifier))return fail()
+     if(password===input.previous)return send(400,{error:'Choose a new personal manager passphrase.'})
+    }
+    const record=staff.hash(password)
+    db.exec('BEGIN IMMEDIATE')
+    try{
+     db.prepare("INSERT OR REPLACE INTO staff_lock VALUES(1,seal('staff',?))").run(record)
+     db.exec('DELETE FROM migration; COMMIT')
+    }catch(e){db.exec('ROLLBACK');throw e}
     verifier=record;code=null;pending.clear();used.clear()
     try{fs.unlinkSync(file)}catch{}
    }else{
-    const [salt,hash]=verifier.split(':')
-    if(!timingSafeEqual(derive(password,salt),Buffer.from(hash,'base64')))return fail()
+    if(!staff.match(password,account.id==='owner'?verifier:account.verifier))return fail()
    }
    failures=blocked=0
    const id=randomBytes(32).toString('hex')
    sessions.delete(token(req))
-   sessions.set(id,{until:now+idle,limit:now+8*3600000})
+   sessions.set(id,{user:staff.publicUser(account),view:randomBytes(16).toString('hex'),until:now+idle,limit:now+8*3600000})
    cookie(id,28800)
    return send(200,{})
   }
-  if(!valid(req))return send(401)
+  if(!profile(req))return send(401)
+  if(route==='/api/staff/password'){
+   const {user}=sessions.get(token(req))
+   const u=staff.find(user.site,user.user)
+   if(!staff.good(input.password)||!staff.good(input.previous)||!staff.match(input.previous,user.id==='owner'?verifier:u.verifier))return send(400,{error:'Check your current passphrase and use 15–256 characters for the new one.'})
+   const next=staff.hash(input.password)
+   if(user.id==='owner'){
+    db.prepare("UPDATE staff_lock SET verifier=seal('staff',?) WHERE id=1").run(next)
+    verifier=next
+   }else db.prepare("UPDATE employees SET payload=seal('employee',?) WHERE id=?").run(JSON.stringify({...u,verifier:next}),user.id)
+   revoke(user.id);cookie('',0);return send(200)
+  }
   if(route==='/api/staff/lock'){
    sessions.delete(token(req));cookie('',0);return send(200,{})
   }
@@ -87,6 +119,6 @@ function staffAccess(db,dir,port){
   }
   return send(404)
  }
- return {valid,handle,setup:()=>!verifier,enrolledBrowser}
+ return {valid,handle,setup:()=>!verifier||staff.migrating(),enrolledBrowser,staff,profile,revoke}
 }
 module.exports={staffAccess}

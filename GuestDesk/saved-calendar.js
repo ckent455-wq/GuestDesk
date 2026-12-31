@@ -167,7 +167,7 @@ async function eraseCalendar(options){
 
 let loadingUpdates=false
 async function receiveCalendar(version){
- const editing=()=>savingCalendar||$('modal').open||workbook||frontOnly||!!$('fileStatus')?.textContent&&!!$('mapping')?.childElementCount
+ const editing=()=>Hotel.selected()||savingCalendar||$('modal').open||workbook||frontOnly||!!$('fileStatus')?.textContent&&!!$('mapping')?.childElementCount
  if(!storageReady||loadingUpdates||!(version>revision)||editing())return
  loadingUpdates=true
  try{

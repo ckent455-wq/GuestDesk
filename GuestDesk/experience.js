@@ -14,7 +14,7 @@ tour.setAttribute('aria-label','GuestDesk welcome tour')
 tour.hidden=true
 $('shortcuts').before(tour)
 function offerTour(){
- if(guestMode||frontOnly)return
+ if(guestMode||frontOnly||!HotelUser.legacy)return
  try{
   if(localStorage.getItem(tourKey))return
   localStorage.setItem(tourKey,'yes')

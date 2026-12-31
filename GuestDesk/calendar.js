@@ -10,16 +10,17 @@ calendarReset()
 const usingReport=()=>!!prep&&!cal.demo
 function calendarData(imported=usingReport()){
  if(imported)return prep.calendar.map((r,rowIndex)=>({
-  ...r,rowIndex,guest:r.guest||'Name missing',from:r.start&&r.end?r.start:r.service,to:r.start&&r.end?r.end:r.service,
+  ...r,rowIndex,unitType:r.unitType||PMS.type(r.room),guest:r.guest||'Name missing',from:r.start&&r.end?r.start:r.service,to:r.start&&r.end?r.end:r.service,
   reference:(r.gmail?'Gmail · ':'')+(r.id?'#'+r.id:r.gmail?'No reference':'Report row '+r.number),requests:[r.request,r.daily&&'Daily notes · '+r.daily,r.occasion&&'Special occasion · '+r.occasion].filter(Boolean),pack:r.task,partial:!r.start||!r.end
  }))
- return data.stays.map((r,rowIndex)=>({...r,rowIndex,guest:data.desk.contacts[r.contact]?.name||'Name missing',
+ return data.stays.map((r,rowIndex)=>({...r,rowIndex,unitType:r.unitType||PMS.type(r.room),guest:data.desk.contacts[r.contact]?.name||'Name missing',
   reference:nameOf(r),from:r.start,to:r.end,rate:rateText(r),pack:stayPackages(r),
   requests:hkRequests(r).map(x=>meta(x).decision+(x[3]?' · Resolved':'')+' · '+x[2])
  }))
 }
 function calSelect(day){
  if(tab===15)return PMS.date(day)
+ if(tab===12&&$('hdReport')){cal.from=cal.to=day;cal.month=day.slice(0,7)+'-01';monthDraw();Hotel.date(day);return}
  if(cal.mode==='range'&&!cal.anchor){
   cal.from=cal.to=cal.anchor=day
  }else{

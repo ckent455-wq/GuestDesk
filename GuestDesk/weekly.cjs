@@ -126,10 +126,10 @@ function weekly(db,deliver=gmail,syncCalendar){
     if(hint)push(5,tag+'Verify · '+hint)
    }
   }
-  for(const r of db.prepare("SELECT kind,unseal('requests.body',body) AS body,status,created FROM requests WHERE kind IN ('Service','Message','Extra','Preferences') ORDER BY created").all()){
+  for(const r of db.prepare("SELECT room,kind,unseal('requests.body',body) AS body,status,created FROM requests WHERE kind IN ('Service','Message','Extra','Preferences') ORDER BY created").all()){
    const day=local(r.created).slice(0,10)
    if((day>=start&&day<=end)||!['Completed','Declined'].includes(r.status)){
-    const line=dayName(day)+' · Pilot room 104 · '+r.status+' · '+r.body
+    const line=dayName(day)+' · Pilot room '+r.room+' · '+r.status+' · '+r.body
     sections[3].push(line)
     if(/birthday|anniversary|special occasion|celebration|wedding|honeymoon/i.test(r.body))push(5,'Verify · '+line)
    }

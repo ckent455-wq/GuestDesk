@@ -69,7 +69,7 @@ const child=spawn(process.argv[2]?path.join(root,'runtime/node.exe'):process.exe
   assert.equal((await fetch(base+'/api/desk',{headers:{cookie:cookie.name+'='+cookie.value}})).status,401)
   await p.fill('#password',pw)
   await p.click('#unlock')
-  await p.waitForSelector('#weeklyCard')
+  await p.waitForSelector('#pm .pmTabs')
   console.log('Setup, login, lock, protected endpoints, payment rejection, migration, ciphertext, backup restore and authentication checks passed')
  }finally{await browser.close();child.kill()}
 })().catch(e=>{console.error(e);process.exitCode=1;child.kill()})

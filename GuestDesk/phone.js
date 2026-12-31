@@ -33,7 +33,7 @@ async function sync(payload){
   if(!r.ok)throw Error(r.status===401?'Link expired. Scan a new code at the desk.':r.status===429?'Test limit reached. Ask for a new link.':'Request failed. Please try again.')
   const data=await r.json()
   if(seq!==sequence)return
-  el('signal').textContent='Connected · Room 104 · Wi-Fi test'
+  el('signal').textContent='Connected · Room 204 · Wi-Fi test'
   const html=data.rows.map(x=>`<div class="item"><span class="pill ${x.status==='Completed'?'green':''}">${esc(x.status)}</span> · ${esc(x.kind)}<p style="white-space:pre-wrap">${esc(x.body)}</p>${x.reply?'<div class="thread guest"><b>From the desk</b><br>'+esc(x.reply)+'</div>':''}</div>`).join('')||'<p>No requests yet.</p>'
   if(html!==previous){el('mine').innerHTML=html;previous=html}
  }catch(e){

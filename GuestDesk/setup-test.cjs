@@ -59,7 +59,7 @@ const post=(action,data)=>fetch(base+'/api/staff/'+action,{method:'POST',headers
   assert.equal(await p.innerText('#title'),'Welcome back')
   await p.fill('#password',password)
   await p.click('#unlock')
-  await p.waitForSelector('#weeklyCard')
+  await p.waitForSelector('#pm .pmTabs')
   console.log('Windows handoff, rejection, refresh, enrollment, first arrival and returning sign-in passed')
  }finally{await b?.close();child.kill()}
 })().catch(e=>{console.error(e);process.exitCode=1})

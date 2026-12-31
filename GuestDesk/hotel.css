@@ -1,0 +1,83 @@
+#hdAccount,.hdTools,.hdCheck{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#hdAccount{font-size:13px;justify-content:flex-end}
+#hdAccount select,#hdAccount button,#hdReport select{font-size:14px;max-width:240px;width:auto;padding:9px 12px;margin:0}
+#hdAccount strong{overflow-wrap:anywhere}
+header:has(#hdAccount){flex-wrap:wrap;gap:10px}
+#hdTeam h2,.hdDaily h2{margin:0}
+.hdDaily{margin-top:12px}
+#hdReport{margin-top:10px}
+.hdTools{margin-bottom:15px}
+.hdTools span{margin-right:auto;font-size:14px;color:#545860}
+.hdTools b{color:#191d2a}
+#hdReport input[type=checkbox],.hdCheck input[type=checkbox]{min-height:0;margin:0;display:inline-block;width:18px;height:18px;cursor:pointer;flex:none}
+#hdReport tr:has(:checked){background:#fdf1f2}
+#hdReport .pmScroll{max-height:58vh}
+#hdReport tbody tr:hover{background:#f8f5f2}
+#hdReport tr td:nth-child(2){font-size:13px;color:#5e5d62}
+.hdPair,.hdLevels{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.hdLevels{grid-template-columns:repeat(auto-fit,minmax(148px,1fr));margin:14px 0}
+.hdLevels>div{background:#f4f6f8;border-radius:10px;padding:14px;color:#4d5361;font-size:13px;overflow-wrap:anywhere}
+.hdLevels strong{display:block;font-size:20px;color:#1f2732}
+.hdForm :is(input:not([type=checkbox]),select,textarea){display:block;width:100%;margin:6px 0;padding:10px;border:1px solid #ccc;border-radius:8px}
+.hdForm label{margin:9px 0}
+.hdForm .hdCheck,.pmForm .hdCheck{display:flex;align-items:center;gap:9px;font-weight:500;flex-wrap:nowrap}
+#hdRights{border-top:1px solid #ddd;border-bottom:1px solid #ddd;margin:14px 0;padding:5px 0}
+#hdError{color:var(--hotel-red)}
+.pmScroll td.hdWrap{white-space:normal;min-width:185px;max-width:400px;overflow-wrap:anywhere}
+#groupRooms{max-height:32vh;overflow:auto;padding:5px}
+.hdFull{grid-column:1/-1}
+.hdGroup{border-top:1px solid #d8dbdd;padding:8px 0 22px}
+#pm .pmBar label:has(input[type=date]){display:grid;font-size:13px;gap:4px}
+#pm button:disabled,.hdTools button:disabled{cursor:default;opacity:.5}
+nav#sections button:nth-child(16){order:-3}
+nav#sections button:nth-child(13){order:-2}
+nav#sections button:nth-child(17){order:-1}
+@media(max-width:850px){#hdAccount{justify-content:flex-start}.hdPair{grid-template-columns:1fr}}
+@media print{body:has(.hdDaily):not(:has(dialog[open])) .hdTools,body:has(.hdDaily):not(:has(dialog[open])) .hdDaily button{display:none!important}.hdDaily .pmScroll{overflow:visible;max-height:none}}
+.limitedDesk header .hotel-logo,.limitedDesk #runTest,.limitedDesk aside>button,.staffDesk main:has(#pm) #runTest,.staffDesk main:has(#hdTeam) #runTest,.staffDesk main:has(#hdTeam) #connected,.staffDesk main:has(#pm) #connected:has(#liveList:empty),#pm .pmStats[hidden]{display:none!important}
+.limitedDesk #hdAccount{margin-left:auto}
+.staffDesk .fast .selected,.staffDesk .fast .selected:last-child{color:white}
+.staffDesk #hdSwitch{font-weight:600}
+.staffDesk #view:has(#pm) h1,.staffDesk #view:has(#hdTeam) h1{margin:15px 0}
+#pm .pmTabs{gap:2px 6px}
+#pm .pmTabs button.chosen{font-weight:700;background:#f8e8e9;border-radius:8px 8px 0 0}
+#pm .hdTop:has(>div[hidden]){justify-content:flex-end;margin-top:0}
+@media(min-width:761px){
+ .staffDesk nav#sections{display:flex;flex-direction:column}
+ .staffDesk nav#sections button{flex-shrink:0}
+ .staffDesk nav#sections button:nth-child(16),.staffDesk nav#sections button:nth-child(17),.staffDesk nav#sections button:nth-child(13){font-weight:650}
+}
+@media(max-width:760px){.limitedDesk header:has(#hdAccount),.staffDesk header:has(#hdAccount){display:flex!important}.staffDesk header .hotel-logo{display:none}.staffDesk #hdAccount{margin:0;max-width:100%}}
+
+/* Saint George room inventory */
+#pm .pmStrip{grid-template-columns:150px repeat(14,minmax(85px,1fr));min-width:1340px}
+#pm .pmStrip>:first-child{line-height:1.3;text-align:left;padding:8px 12px}
+.sgType,.sgFloor{display:block;font-size:12px;color:#485466;overflow-wrap:anywhere;white-space:normal}
+.sgType:empty,.sgFloor:empty{display:none}
+.sgTools>div{display:flex;gap:8px;flex-wrap:wrap}
+.sgTools button{color:#901126;border-color:#dfc5c9}
+.sgLevel{margin:20px 0}
+.sgLevel h3{margin:0}
+.sgLevel .pmBar span{font-size:13px;color:#59626f}
+.sgScroll{overflow:auto;border-radius:12px}
+.sgPlan{display:grid;gap:8px;padding:12px;background:#eeefef;border:1px solid #dcdfdf;border-radius:12px;min-width:760px}
+.sgPlan.second{grid-template-columns:6fr 1fr;grid-template-areas:"upper upper" "hall side" "lower lower"}
+.sgPlan.third{grid-template-columns:5fr 1fr;grid-template-areas:"upper side" "hall side" "lower lower"}
+.sgUpper,.sgLower,.sgSide{display:grid;gap:6px;grid-auto-flow:column;grid-auto-columns:1fr}
+.sgUpper{grid-area:upper}
+.sgLower{grid-area:lower}
+.sgSide{grid-area:side;grid-auto-flow:row;grid-auto-rows:1fr}
+.sgHall{grid-area:hall;display:flex;align-items:center;justify-content:center;padding:10px 5%;color:#6c7684;text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:600}
+#pm .sgTile{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:9px 4px;border:1px solid transparent;border-top:4px solid var(--accent,#778391);border-radius:8px;color:#243347;background:#fff;box-shadow:0 1px 3px #292f3812;min-width:0;min-height:88px;white-space:normal;line-height:1.2;overflow-wrap:anywhere}
+.sgTile.suite{--accent:#ac7920}.sgTile.access{--accent:#17829d}.sgTile.king{--accent:#376db4}.sgTile.parlor{--accent:#76579c}.sgTile.double{--accent:#007a60}
+#pm .sgTile:hover,#pm .sgTile:focus-visible{border-color:var(--accent,#778391);box-shadow:0 1px 6px #0002}
+#pm .sgTile b{font-size:19px}
+#pm .sgTile span{font-size:12px;font-weight:600}
+#pm .sgTile small{color:#125d4b;font-size:11px;padding:3px 7px;border-radius:12px;background:#e0f4ed;margin-top:4px}
+#pm .sgTile.held small{background:#f9e5dd;color:#913824}
+.sgBlank{background:#e4e6e8;border-radius:8px}
+#sgTypes{max-height:260px;overflow:auto;margin:10px 0}
+#sgTypes label{display:grid;grid-template-columns:25% 1fr;align-items:center;gap:4px;padding-right:8px}
+#sgTypes b{overflow-wrap:anywhere}
+#sgReset{margin-top:14px}
+#groupRooms .hdCheck{overflow-wrap:anywhere;font-size:14px}

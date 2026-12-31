@@ -8,7 +8,7 @@ function liveView(){
 }
 const openPhoneRequests=desk=>(desk?.rows||[]).filter(x=>x.kind!=='Feedback'&&!['Completed','Declined'].includes(x.status))
 const phoneAlertsEnabled=x=>data.desk.alerts[x.kind==='Message'?1:0]
-const phoneRow=x=>`<div class="row item"><div style="min-width:0;overflow-wrap:anywhere"><small>Room 104 · ${esc(x.kind)} · ${new Date(x.created).toLocaleString()}</small><p style="white-space:pre-wrap">${esc(x.body)}</p>${x.reply?'<small>Desk: '+esc(x.reply)+'</small>':''}</div><span class="pill">${esc(x.status)}</span><button onclick="respondLive(${x.id})">Reply / update</button></div>`
+const phoneRow=x=>`<div class="row item"><div style="min-width:0;overflow-wrap:anywhere"><small>Room ${esc(x.room)} · ${esc(x.kind)} · ${new Date(x.created).toLocaleString()}</small><p style="white-space:pre-wrap">${esc(x.body)}</p>${x.reply?'<small>Desk: '+esc(x.reply)+'</small>':''}</div><span class="pill">${esc(x.status)}</span><button onclick="respondLive(${x.id})">Reply / update</button></div>`
 let lastPanel
 let bookingBadge=0
 function paintGuestAlerts(bookings=bookingBadge){
@@ -57,7 +57,7 @@ async function liveCall(route='desk',body){
    if(typeof PMS!=='undefined')PMS.refresh(d.propertyRevision)
    if(previous&&$('wifiState')&&data.desk){
     const fresh=openPhoneRequests(d).filter(x=>x.id>(previous.rows[0]?.id||0)&&phoneAlertsEnabled(x))
-    if(fresh.length)notify(fresh.length===1?'Room 104 · '+fresh[0].kind+' · '+fresh[0].body.slice(0,120):fresh.length+' new guest messages and requests · View Alerts')
+    if(fresh.length)notify(fresh.length===1?'Room '+fresh[0].room+' · '+fresh[0].kind+' · '+fresh[0].body.slice(0,120):fresh.length+' new guest messages and requests · View Alerts')
    }
   }
   return true
@@ -67,13 +67,13 @@ async function pairBox(action){
  if(!await liveCall(action||'desk',action?{}:null))return box('Connection unavailable','Restart the GuestDesk server and try again.')
  const d=currentDesk
  if(!d.lan)return box('Wi-Fi unavailable','Connect the computer to Wi-Fi, then restart GuestDesk.')
- if(!d.url)return box('Connect a phone','<p>On a trusted Wi-Fi network, create a temporary guest link for sample room 104. This pilot uses unencrypted Wi-Fi messages. Anyone with the link can read and send requests. Use fictional data only. Never send contact or payment details.</p><button class="primary" onclick="pairBox(\'pair\')">Create QR code</button>')
+ if(!d.url)return box('Connect a phone','<p>On a trusted Wi-Fi network, create a temporary guest link for sample room 204. This pilot uses unencrypted Wi-Fi messages. Anyone with the link can read and send requests. Use fictional data only. Never send contact or payment details.</p><button class="primary" onclick="pairBox(\'pair\')">Create QR code</button>')
  const qr=qrcode(0,'M');qr.addData(d.url);qr.make()
- box('Scan with the phone camera',`<p>Use the same Wi-Fi as this computer. Leave GuestDesk running.</p><div style="text-align:center">${qr.createImgTag(5,20,'Guest link QR code')}</div><p>Room 104 · Expires ${new Date(d.expires).toLocaleString()}</p><details><summary>Show private link</summary><input readonly aria-label="Guest link" value="${esc(d.url)}" onclick="this.select()"></details><br><button onclick="pairBox('end')">End link</button> <button class="primary" onclick="closeBox()">View requests</button>`)
+ box('Scan with the phone camera',`<p>Use the same Wi-Fi as this computer. Leave GuestDesk running.</p><div style="text-align:center">${qr.createImgTag(5,20,'Guest link QR code')}</div><p>Room 204 · Expires ${new Date(d.expires).toLocaleString()}</p><details><summary>Show private link</summary><input readonly aria-label="Guest link" value="${esc(d.url)}" onclick="this.select()"></details><br><button onclick="pairBox('end')">End link</button> <button class="primary" onclick="closeBox()">View requests</button>`)
 }
 function respondLive(id){
  const x=currentDesk.rows.find(row=>row.id===id)
- box('Room 104 · '+x.kind,`<div class="thread">${esc(x.body)}</div><form id="liveForm"><label>Status<select id="liveStatus">${['Received','In progress','Completed','Declined'].map(t=>'<option '+(x.status===t?'selected':'')+'>'+t+'</option>').join('')}</select></label><label>Reply shown on the phone<textarea maxlength="1200" id="liveReply">${esc(x.reply)}</textarea></label><p id="liveError"></p><button class="primary">Send update</button></form>`)
+ box('Room '+x.room+' · '+x.kind,`<div class="thread">${esc(x.body)}</div><form id="liveForm"><label>Status<select id="liveStatus">${['Received','In progress','Completed','Declined'].map(t=>'<option '+(x.status===t?'selected':'')+'>'+t+'</option>').join('')}</select></label><label>Reply shown on the phone<textarea maxlength="1200" id="liveReply">${esc(x.reply)}</textarea></label><p id="liveError"></p><button class="primary">Send update</button></form>`)
  $('liveForm').onsubmit=async e=>{e.preventDefault();if(paymentRisk($('liveReply').value)){$('liveError').textContent=paymentWarning;return}if(await liveCall('update',{id,status:$('liveStatus').value,reply:$('liveReply').value})){closeBox();notify('Updated guest request')}else $('liveError').textContent='Not saved. Check the server.'}
 }
 let updateInFlight=false,releaseInfo=null
@@ -144,5 +144,5 @@ async function offerRelease(){
   releaseInfo=info;paintUpdate()
  }catch{}
 }
-if(deskServer){liveCall();setTimeout(offerRelease,1500);setInterval(()=>{if(!document.hidden)liveCall()},2500)}
+if(deskServer){liveCall();if(HotelUser.legacy)setTimeout(offerRelease,1500);setInterval(()=>{if(!document.hidden)liveCall()},2500)}
 

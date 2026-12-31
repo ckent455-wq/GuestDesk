@@ -1,4 +1,4 @@
-labels.push('Guests & stays','Campaigns','Insights','Team & settings')
+labels.push('Guests & stays','Campaigns','Insights','Demo settings')
 paths.push('M3 21v-4q0-5 6-5t6 5v4M5 6a4 4 0 1 0 8 0a4 4 0 1 0-8 0M17 4q7 3 0 6M18 13q4 1 4 7','M2 10v4l18 6V4zM6 16l2 5','M3 3v18h18M5 16l6-7 4 4 6-9','M3 6h18M3 17h18M8 3v6M16 14v6')
 let category=0,frontOnly=false
 const channels=['All','Requests','Messaging','Feedback','Forms','Tasks']
