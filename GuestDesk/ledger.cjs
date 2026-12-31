@@ -18,7 +18,9 @@ function ledger(db,access){
  function visible(p,v){
   if(p.role==='Manager')return v
   const book=allowed(p,'book'),finance=allowed(p,'finance')||allowed(p,'folio'),rates=allowed(p,'rates')
-  return {...v,plans:book||rates?v.plans:[],stays:book||finance?v.stays.map(r=>finance?r:{...r,items:[]}):[],
+  return {...v,waitlist:book?v.waitlist:undefined,profiles:undefined,sales:allowed(p,'sell')||allowed(p,'finance')?v.sales:undefined,
+   promos:book||rates?v.promos:undefined,settings:book||allowed(p,'work')?v.settings:undefined,taxes:book||allowed(p,'sell')||rates?v.taxes:undefined,
+   plans:book||rates?v.plans:[],stays:book||finance?v.stays.map(r=>finance?r:{...r,items:[]}):[],
    work:allowed(p,'work')?v.work:v.work.filter(w=>w.block&&!w.done).map(({room,start,end})=>({room,start,end,block:true,task:'Out of order'}))}
  }
  function save(site,rev,next){
@@ -41,7 +43,7 @@ function ledger(db,access){
   const can=k=>allowed(p,k),manager=p.role==='Manager'
   const check=(condition,msg='This action requires additional permissions.')=>{if(!condition)throw new Error(msg)}
   check(input&&typeof input==='object'&&['stays','plans','work','inventory'].every(k=>Array.isArray(input[k]))&&input.house,'Incomplete property data.')
-  check(Object.keys(input).every(k=>Object.hasOwn(view,k)||['labelsConfirmed','daily','roomTypes'].includes(k)))
+  check(Object.keys(input).every(k=>Object.hasOwn(view,k)||['labelsConfirmed','daily','roomTypes','settings','taxes','promos','waitlist','profiles','sales'].includes(k)))
   if(!same(view.inventory,input.inventory)||view.labelsConfirmed!==input.labelsConfirmed){
    check(manager)
    check(R.inventoryOk(input.inventory),'Check the room list.')
@@ -56,12 +58,57 @@ function ledger(db,access){
    next.roomTypes=input.roomTypes
    log('Operations','Room types updated')
   }
+  const str=(s,max=100)=>typeof s==='string'&&s.length<=max
+  const unique=(list,key)=>Array.isArray(list)&&new Set(list.map(t=>t[key].toLowerCase())).size===list.length
+  const positive=(n,max=365)=>Number.isInteger(n)&&n>=1&&n<=max
+  const windowOk=v=>(!v.start||R.validDay(v.start))&&(!v.end||R.validDay(v.end))&&(!v.start||!v.end||v.start<v.end)
+  if(!same(view.settings,input.settings)){
+   check(manager)
+   const h=input.settings
+   check(text(h.name,70)&&str(h.location,180)&&str(h.policies,1000)&&str(h.email,100)&&(!h.email||/^[^@\s?&]+@[^@\s?&]+\.[^@\s?&]+$/.test(h.email))&&[h.arrival,h.departure].every(t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t)),'Check the property settings.')
+   next.settings=h;log('Setup','Property settings updated')
+  }
+  if(!same(view.taxes,input.taxes)){
+   check(manager)
+   check(unique(input.taxes,'name')&&input.taxes.length<=20&&input.taxes.every(t=>text(t.name,60)&&amount(t.points)&&t.points<=10000&&typeof t.active==='boolean'&&['Room','POS','Both'].includes(t.scope)),'Check tax rates and names.')
+   next.taxes=input.taxes;log('Setup','Tax settings updated')
+  }
+  if(!same(view.profiles,input.profiles)){
+   check(manager)
+   check(unique(input.profiles,'name')&&input.profiles.every(t=>text(t.name,60)&&Array.isArray(t.rights)&&t.rights.length&&t.rights.every(k=>Object.hasOwn(R.rights,k)&&k!=='portfolio')),'Check security profile.')
+   next.profiles=input.profiles;log('Setup','Security profiles updated')
+  }
+  if(!same(view.promos,input.promos)){
+   check(can('rates'))
+   check(unique(input.promos,'code')&&input.promos.every(t=>/^[A-Z0-9_-]{2,30}$/.test(t.code)&&windowOk(t)&&positive(t.min)&&str(t.plan)&&typeof t.active==='boolean'&&typeof t.percent==='boolean'&&positive(t.amount,t.percent?10000:99999900)),'Check promotion codes, amounts and dates.')
+   next.promos=input.promos;log('Rates','Discount codes updated')
+  }
+  if(!same(view.waitlist,input.waitlist)){
+   check(can('book'))
+   check(unique(input.waitlist,'id')&&input.waitlist.every(t=>text(t.guest,100)&&str(t.contact)&&str(t.kind,60)&&str(t.note)&&positive(t.party,99)&&dates(t)&&t.end<=R.shift(t.start,365)&&['Waiting','Contacted','Booked','Removed'].includes(t.state)),'Check the guest and requested dates.')
+   next.waitlist=input.waitlist;log('Operations','Waitlist updated')
+  }
+  if(!same(view.sales,input.sales)){
+   check(can('sell'))
+   const old=prev.sales||[],sale=input.sales?.at(-1)
+   check(sale&&input.sales.length===old.length+1&&same(old,input.sales.slice(0,-1)),'Sales cannot be rewritten.')
+   const gift=sale.kind==='Gift card'
+   check(['Sale','Gift card'].includes(sale.kind)&&['Cash','External','Gift card'].includes(sale.tender)&&sale.day===R.today()&&text(sale.memo,100)&&positive(sale.amount,99999900)&&sale.tax===(gift?0:R.tax(next,'POS',sale.amount)),'Check the amount and tax.')
+   if(gift||sale.tender==='Gift card'){
+    check(/^[A-Z0-9-]{4,30}$/.test(sale.ref),'Enter a gift code.')
+    check(gift?sale.tender!=='Gift card'&&!old.some(x=>x.kind==='Gift card'&&x.ref===sale.ref):R.giftBalance(old,sale.ref)>=sale.amount+sale.tax,'Duplicate gift code or insufficient balance.')
+   }else check(!sale.ref)
+   sale.actor=p.user;sale.stamp=new Date().toISOString()
+   next.sales=[...old,sale];log('POS',sale.kind+' · '+sale.tender+' · '+(sale.amount+sale.tax)/100)
+  }
   if(!same(view.plans,input.plans)){
    check(can('rates'))
    check(input.plans.length&&new Set(input.plans.map(n=>n.name.toLowerCase())).size===input.plans.length,'Use distinct rate names.')
    for(const [i,r] of input.plans.entries()){
     check(text(r.name,100)&&amount(r.base)&&amount(r.weekend)&&Number.isInteger(r.min)&&r.min>=1&&r.min<=365&&
      (!r.start||R.validDay(r.start))&&(!r.end||R.validDay(r.end))&&typeof r.stop==='boolean','Invalid rate plan.')
+    check(windowOk(r)&&(!r.style||['Standard','Package'].includes(r.style))&&(r.style!=='Package'||text(r.includes,180)&&amount(r.extra))&&(!r.max||positive(r.max)&&r.max>=r.min)&&(!r.limit||positive(r.limit,99))&&
+     (!r.arrivals||Array.isArray(r.arrivals)&&r.arrivals.length&&r.arrivals.every(d=>Number.isInteger(d)&&d>=0&&d<7))&&str(r.kind??'',60)&&str(r.policy??'',300)&&str(r.description??'',300)&&str(r.includes??'',180)&&[true,false,undefined].includes(r.online),'Check package, guest and arrival rules.')
     const old=prev.plans[i]
     if(!same(old,r))log('Rates',r.name+' · Sun–Thu '+(old?old.base/100+' → ':'')+r.base/100+' · Fri–Sat '+(old?old.weekend/100+' → ':'')+r.weekend/100+(r.stop?' · stopped':' · open'))
     for(const [day,item] of Object.entries(r.special||{})){
@@ -74,7 +121,7 @@ function ledger(db,access){
   }
   if(!same(view.work,input.work)){
    check(can('work'))
-   check(input.work.length>=prev.work.length&&input.work.every(w=>dates(w)&&text(w.task)&&typeof w.block==='boolean'&&typeof w.done==='boolean'&&(w.done||next.inventory.includes(w.room))),'Check maintenance dates and rooms.')
+   check(input.work.length>=prev.work.length&&input.work.every(w=>dates(w)&&text(w.task)&&str(w.note??'',1000)&&str(w.owner??'')&&typeof w.block==='boolean'&&typeof w.done==='boolean'&&(w.done||next.inventory.includes(w.room))),'Check maintenance dates and rooms.')
    next.work=input.work;log('Operations','Maintenance changed')
   }
   if(!same(view.house,input.house)||!same(view.daily,input.daily)){
@@ -113,8 +160,12 @@ function ledger(db,access){
     if(r.status==='Reserved'){
      check(!old||old.status==='Reserved')
      check(dates(r)&&Number.isInteger(r.party)&&r.party>=1&&r.party<=99,'Check guest count and dates.')
-     const retained=old&&old.start===r.start&&old.end===r.end&&old.plan===r.plan&&same(old.prices,r.prices)
-     if(!retained)check(same(r.prices,R.quote(next.plans.find(plan=>plan.name===r.plan),r.start,r.end)),'Choose a valid posted rate for these dates.')
+     const retained=old&&old.start===r.start&&old.end===r.end&&old.plan===r.plan&&same(old.prices,r.prices)&&same(old.roomTaxes,r.roomTaxes)&&old.code===r.code&&old.party===r.party&&R.roomType(next,p.site,r.room)===R.roomType(prev,p.site,old.room)
+     if(!retained){
+      const q=R.offer(next,p.site,next.plans.find(plan=>plan.name===r.plan),r)
+      check(q&&same(r.prices,q.prices)&&same(r.roomTaxes||r.prices.map(()=>0),q.roomTaxes),'Choose an eligible room, discount and rate for these dates.')
+      Object.assign(r,q)
+     }else Object.assign(r,{includes:old.includes,policy:old.policy})
     }else{
      check(old&&r.room===old.room&&r.start===old.start&&r.plan===old.plan)
      if(r.status==='Cancelled')check(old.status==='Reserved'&&!r.prices.length&&r.end===old.end)
@@ -124,6 +175,11 @@ function ledger(db,access){
       check(r.status==='Checked out'&&live(old)&&r.end===(now<old.end?now:old.end)&&same(r.prices,old.prices.slice(0,Math.max(1,(Date.parse(r.end)-Date.parse(r.start))/86400000))))
       R.mark(next,r.room,now,{...R.status(next,r.room,now),state:'Dirty'})
      }
+    }
+    if(r.status!=='Reserved'){
+     if(old.roomTaxes)r.roomTaxes=old.roomTaxes.slice(0,r.prices.length)
+     else delete r.roomTaxes
+     r.code=old.code;r.includes=old.includes;r.policy=old.policy
     }
     log('Operations','Room '+r.room+' · '+r.status+' · '+r.start+' to '+r.end+(r.group?' · '+r.group:''))
     return {...r,items:before?.items||[]}
@@ -159,6 +215,31 @@ function ledger(db,access){
   if(path==='/api/events'&&!post){
    if(!allowed(p,'finance')&&!allowed(p,'rates'))return send(403)
    return send(200,team.activity(site).filter(e=>p.role==='Manager'||e.action==='Rates'&&allowed(p,'rates')||e.action==='Folio'&&allowed(p,'finance')))
+  }
+  if(path==='/api/maintenance'){
+   if(!allowed(p,'work'))return send(403)
+   const sites=team.sites().filter(h=>h.code===site||p.owner)
+   if(!post)return send(200,sites.map(h=>{
+    const rec=value(p,h.code),v=rec.value
+    return {...h,revision:rec.revision,inventory:v.inventory,roomTypes:v.roomTypes,work:v.work,email:v.settings?.email||''}
+   }))
+   if(!p.owner||!sites.some(h=>h.code===input.site))return send(403)
+   const code=input.site
+   db.exec('BEGIN IMMEDIATE')
+   try{
+    const rec=value(p,code)
+    if(rec.revision!==input.revision)throw Error('The chart changed. Refresh before updating.')
+    const v=structuredClone(rec.value)
+    if(!Number.isInteger(input.idx)||input.idx<0||input.idx>v.work.length)throw Error('Check work order.')
+    v.work[input.idx]=input.item
+    const {next}=verify({...p,site:code},rec.value,v,calendar(code).value?.rows||[])
+    save(code,rec.revision,next)
+    team.record(p,'Maintenance','Room '+input.item.room+' · '+input.item.task,code)
+    db.exec('COMMIT');return send(200,{})
+   }catch(e){
+    db.exec('ROLLBACK')
+    return send(400,{error:e.constructor===Error&&!e.code?e.message:'Check maintenance details.'})
+   }
   }
   if(path==='/api/rooms'){
    if(!allowed(p,'clean'))return send(403)
@@ -199,6 +280,7 @@ function ledger(db,access){
     const {next,changes}=verify(p,r.value,input.value,cal.value?.rows||[])
     if(paymentRisk(next)){db.exec('ROLLBACK');return send(422,{error:paymentWarning})}
     save(site,r.revision,next)
+    if(next.settings?.name&&next.settings.name!==r.value.settings?.name)db.prepare("UPDATE hotels SET name=seal('hotel',?) WHERE code=?").run(next.settings.name,site)
     for(const {action,detail} of changes)team.record(p,action,detail)
     db.exec('COMMIT')
     return send(200,{revision:r.revision+1,value:visible(p,next)})
@@ -222,6 +304,42 @@ function ledger(db,access){
   }
   return false
  }
- return {route}
+ // A single-use guest link can only search published plans and create one stay.
+ function reserve(site,input,send){
+  const p={site,role:'Manager',rights:['book'],user:'Guest booking'}
+  const rec=value(p),v=rec.value,cal=calendar(site),hotel=team.sites().find(h=>h.code===site)
+  if(input.action==='info')return send(200,{name:hotel.name,location:v.settings?.location||'',policies:v.settings?.policies||'',arrival:v.settings?.arrival,departure:v.settings?.departure,today:R.today()})
+  const {start,end,party,code}=input
+  if(!dates(input)||start<R.today()||end>'9998-12-31'||end>R.shift(start,365)||!Number.isInteger(party)||party<1||party>99||typeof code!=='string'||code.length>30)return send(400,{error:'Check dates, guest count and code.'})
+  const holds=[...v.stays.filter(R.active),...v.work.filter(block),...R.imports(v,cal.value?.rows||[])].filter(r=>overlap(r,input))
+  const free=v.inventory.filter(r=>!holds.some(s=>s.room===r))
+  for(let d=start;d<end;d=R.shift(d,1))if(holds.filter(r=>r.start<=d&&r.end>d).length>=v.inventory.length)free.length=0
+  const offers=[],kinds=new Map()
+  for(const r of free)kinds.set(R.roomType(v,site,r),r)
+  for(const [kind,room] of kinds)for(const plan of v.plans){
+   const q=R.offer(v,site,plan,{room,start,end,party,code},true)
+   if(!q)continue
+   const total=[...q.prices,...q.roomTaxes].reduce((a,b)=>a+b,0)
+   offers.push({...q,total,kind,description:plan.description||''})
+  }
+  if(input.action==='search')return send(200,{offers})
+  const found=offers.find(q=>q.plan===input.plan&&q.kind===input.kind)
+  if(input.action!=='book'||!found||!same(found,input.quote))return send(409,{error:'The rate or availability changed. Search again.'})
+  if(!text(input.guest,100)||!text(input.contact,100))return send(400,{error:'Enter a name and contact.'})
+  const {prices,roomTaxes,plan,kind,includes,policy}=found
+  const item={id:require('node:crypto').randomUUID(),room:kinds.get(kind),unitType:kind,start,end,party,plan,prices,roomTaxes,includes,policy,code:found.code,status:'Reserved',guest:input.guest.trim(),note:input.contact.trim(),channel:'Online',items:[]}
+  const data=structuredClone(v)
+  data.stays.push(item)
+  db.exec('BEGIN IMMEDIATE')
+  try{
+   const {next}=verify(p,v,data,cal.value?.rows||[])
+   if(paymentRisk(next))throw Error()
+   save(site,rec.revision,next)
+   team.record(p,'Operations','Online reservation · '+item.room+' · '+start)
+   db.exec('COMMIT')
+  }catch{if(db.isTransaction)db.exec('ROLLBACK');return send(409,{error:'Could not reserve. Check availability again.'})}
+  return send(201,{reference:item.id.slice(0,8),total:found.total})
+ }
+ return {route,reserve}
 }
 module.exports={ledger}

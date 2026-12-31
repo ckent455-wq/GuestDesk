@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reserve a room · GuestDesk</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.55 "Segoe UI",sans-serif;background:#f6f4f0;color:#28303b;margin:0}header{background:#392331;color:white;padding:32px max(5%,calc((100% - 710px)/2))}h1{margin:4px 0;font:38px Georgia}small{font-weight:650;color:#e5c495;letter-spacing:.14em}main{width:min(710px,92%);margin:22px auto}section,article{border:1px solid #e0dcd5;background:white;border-radius:15px;padding:20px;margin:14px 0}label{display:grid;gap:6px;font-size:14px;font-weight:600}input,button{font:inherit;min-width:0;width:100%;border:1px solid #d6d5d4;border-radius:8px;padding:10px;background:white;color:inherit}button{background:#881e34;color:white;font-weight:600;border:0;cursor:pointer}button:disabled{opacity:.6}form{display:grid;grid-template-columns:1fr 1fr;gap:14px}button,form p{grid-column:1/-1}p{white-space:pre-line;overflow-wrap:anywhere;margin:6px 0 14px}h2{font-size:21px;margin:0 0 6px}#notice{color:#881e34}strong{font-size:21px}#note{font-size:14px;color:#605b58}[hidden]{display:none}@media(max-width:490px){form{grid-template-columns:1fr}h1{font-size:30px}}
+</style><header><small>GUESTDESK &nbsp; / &nbsp; RESERVATIONS</small><h1 id="hotel">Reserve a room</h1><div id="location"></div></header>
+<main><p id="note">Local booking pilot · Use fictional guest information only. No payments are collected.</p>
+<section id="search" hidden><p id="policy"></p>
+<form id="dates"><label>Arrival<input required type="date" id="start"></label><label>Departure<input required type="date" id="end"></label><label>Guests<input id="party" required type="number" min="1" max="99" value="1"></label><label>Promo code (optional)<input maxlength="30" id="code"></label><button>Find rooms</button></form></section>
+<p id="notice" role="status"></p><div id="results"></div><section id="confirm" hidden><h2 id="choice"></h2><p id="terms"></p>
+<form id="guest"><label>Name<input required maxlength="100" id="name" autocomplete="off"></label><label>Contact<input required maxlength="100" id="contact" autocomplete="off"></label><button>Confirm reservation</button></form></section></main>
+<script src="reserve.js"></script></html>

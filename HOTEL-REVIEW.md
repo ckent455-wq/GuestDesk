@@ -1,4 +1,23 @@
-# GuestDesk hotel review · First pass
+# GuestDesk hotel review · 0.9.0
+
+## Second review
+
+The [testing guide](README.md) walks through the chart, waitlist, groups, housekeeping, work orders, sales, rates, booking links, reports and setup. Use fictional guests in the Windows build. The public booking website has not been changed.
+
+### Rate creation references
+
+WebRezPro published [screenshots of the standard and package rate form on page 11](https://webrezpro.com/wp-content/uploads/2021/11/Group-Folio-Bulk-Overrides-and-Rate-Edit-Form-Updates.pdf#page=11). The example shows descriptions, availability, discounts and policy overrides. The [rate management overview](https://webrezpro.com/rate-management/) describes packages and pricing models. These are public references, not a capture of the hotel's account.
+
+GuestDesk groups inputs into price, eligibility, distribution, package inclusions and policy. The pilot uses a single package supplement and a promo code per stay. It does not implement derived or negotiated rate engines, channel distribution or automated yield management.
+
+### Second review checks
+
+Run `node GuestDesk/review-test.cjs` from the root with Playwright and Edge. Pass the extracted build directory as an optional argument. The test uses a disposable database. It creates individual and group stays, converts a waitlist request, blocks a room, checks the email draft, issues and spends test gift credit, tests taxes and a promo code in a separate guest session, rejects a changed quote, confirms one reservation, checks the expired link and verifies reports, permissions and a phone-width viewport. The operations suite also checks cross-property editing and role restrictions.
+
+### Access changes
+
+Managers can configure their own hotel's property, taxes and permission templates. The owner can also manage maintenance across properties. Booking access includes waitlist and single-use guest links. Rate access includes promotion codes and online visibility. Finance access includes comparison reports and POS entries. POS access enables sales and gift balances. Newly selected Front desk presets include POS. Previous individual assignments are preserved. Revisit staff permissions before enabling a new workflow.
+
 
 ## Access and security
 
@@ -8,7 +27,7 @@ Each installation assigns property IDs locally. Property 001 keeps the original 
 |---|---|---|
 | Owner · 001 / manager | All operations, configuration, switching properties, creating properties, cross-property housekeeping, original tools | Keep private. The old shared passphrase is retired during upgrade. |
 | Manager | Staff, inventory, reservations, groups, readiness, work orders, rates, folios, financials and activity at one hotel | Cannot administer the owner, their own privileges, another hotel or cross-property accounts. |
-| Front desk | Reservations, groups, check-in/out, room status, folios and reversals | Can quote published rates. Cannot change rate plans, manage staff or run the financial report. |
+| Front desk | Reservations, groups, check-in/out, room status, folios, reversals and POS | Can quote published rates. Cannot change rate plans, manage staff or run the financial report. |
 | Housekeeping | Room inventory, status, assignments, arrival and departure indicators, bulk updates | No guest list, financial reports or prices. |
 | Maintenance | Work orders and blocking dates | No guest names, account changes or finances. |
 | Accounting | Read folios, financial activity and CSV export | Cannot post to a folio unless separately granted. |

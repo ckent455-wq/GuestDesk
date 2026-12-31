@@ -81,3 +81,83 @@ nav#sections button:nth-child(17){order:-1}
 #sgTypes b{overflow-wrap:anywhere}
 #sgReset{margin-top:14px}
 #groupRooms .hdCheck{overflow-wrap:anywhere;font-size:14px}
+
+/* Operations workspace */
+.staffDesk main:has(#pm) .wrap{width:auto;max-width:none;margin:16px 2.6%}
+.staffDesk #view:has(#pm)>h1{font-size:25px;letter-spacing:-.6px;margin:0}
+#pm .pmStats{margin:8px 0;gap:6px}
+#pm .pmStats button{padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12px}
+#pm .pmStats strong{font-size:18px}
+#pm .pmTabs{flex-wrap:wrap;gap:0;margin:10px 0 0}
+#pm .pmTabs button{padding:9px 10px;font-size:13px;white-space:nowrap}
+#pm .pmBar button,.gdUnassigned button{padding:8px 12px}
+#pm .pmPanel{padding:8px 14px 14px}
+#pm .pmPanel>.pmBar:first-child{margin-top:4px}
+#pm .sgTools{gap:6px}
+#pm .gdTape{border:1px solid #dde2e7;border-radius:9px;max-height:66vh;scrollbar-gutter:stable;background:#fff}
+#pm .gdTape .pmStrip,#pm .gdCapacity{display:grid;grid-template-columns:125px repeat(14,minmax(62px,1fr));min-width:993px}
+#pm .gdTape .pmStrip>:first-child{background:#fafafa;border-right:1px solid #e1e5ea;line-height:1.24;padding:7px 12px}
+#pm .gdTape .pmStrip>:first-child strong{font-size:15px;font-weight:700}
+#pm .gdTape .pmStrip>:first-child small{display:inline;font-size:11px}
+#pm .gdTape .pmStrip:not(.pmHead) button:not(:first-child){border-radius:5px;margin:3px 1px;font-size:12px;min-height:32px;padding:5px}
+#pm .gdTape .pmStrip button.free{background:#fff;color:#a5afb9;box-shadow:inset 1px 0 #f0f2f5;font-size:16px;font-weight:400}
+#pm .gdTape .pmStrip button.free:is(:hover,:focus-visible){background:#fcecee;color:#9d1c2d;box-shadow:inset 0 0 0 1px #b54856}
+#pm .gdTape .pmStrip button:not(.free):not(:first-child):hover{filter:brightness(.96)}
+#pm .gdTape .pmHead>*{background:#293747;color:white;padding:5px;font-size:11px;margin:0;border-radius:0}
+#pm .gdTape .pmHead :is(b,small){color:inherit}
+#pm .gdTape .pmHead>:first-child{background:#293747;font-size:13px}
+#pm .gdTape .pmHead small{display:block;color:#ccdae7}
+#pm .gdTape .pmHead button.focusNight{background:#9e142a}
+#pm .gdTape .pmHead button:hover{background:#51647b}
+.gdType,.gdCapacity{background:#f1f4f8;color:#485d76;font-size:12px;line-height:1.5}
+.gdType{position:sticky;left:0;padding:4px 12px;display:flex;gap:12px;align-items:center;border-left:4px solid #6e829c}
+.gdType span{color:#586e88;font-size:11px}
+.gdCapacity{text-align:center;font-weight:600;background:#e4f4ee;color:#18654f;padding:4px 0}
+.gdCapacity strong{position:sticky;left:0;background:inherit;text-align:left;padding-left:12px}
+.gdUnassigned{padding:8px;background:#fff4db}
+.gdDays{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}
+#pkg[hidden],.pmForm [hidden]{display:none!important}
+#modal:has(.pmForm){width:min(700px,96vw);max-width:96vw}
+.pmForm textarea{font:inherit;border:1px solid #dad6d3;border-radius:8px;padding:10px}
+.gdPolicies{padding:14px 16px;margin:12px 0;background:#f5f7f9;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:9px}
+.gdGraph{max-height:50vh;overflow:auto}
+.gdPlot{display:grid;grid-template-columns:94px 1fr;align-items:center;padding:8px;border-bottom:1px solid #e9edf2;font-size:12px;color:#394655}
+.gdBar{position:relative;display:flex;align-items:center;justify-content:space-between;margin:2px 0;padding-right:110px;background:#fafafa}
+.gdBar i{display:block;height:14px;border-radius:0 4px 4px 0}
+.gdBar i.now{background:#21846c}
+.gdBar i.prior{background:#9caec0}
+.gdBar span{position:absolute;right:5px;font-variant-numeric:tabular-nums}
+@media(min-width:1100px){.staffDesk #view:has(#pm .hdTop>div:not([hidden]))>h1{float:left;margin-right:24px;line-height:40px}#pm .hdTop{min-height:40px;margin:6px 0 12px}}
+@media(max-width:760px){#pm .pmStats{grid-template-columns:repeat(2,minmax(110px,1fr))}#pm .pmTabs{flex-wrap:nowrap;overflow:auto}#pm .pmPanel{padding:6px}.gdPlot{grid-template-columns:78px 1fr}}
+
+.staffDesk:not(.limitedDesk) #sections button:nth-child(16){display:none}
+.staffDesk:not(.limitedDesk) #sections:has(.deskJump.active) button:not(.deskJump).active{background:transparent}
+#pm .gdTape .pmStrip.pmHead>:first-child small{display:block;color:#c7d6e0;font-size:10px}
+#pm .gdTape .pmStrip button.free{color:#8191a1}
+#pm .gdTape .pmStrip:not(.pmHead) button:not(:first-child):not(.free){text-align:left;padding:5px 6px;border-left:3px solid #5683b7}
+#pm .gdTape .pmStrip button.green:not(.free){border-left-color:#238364!important}
+#pm .gdTape .pmStrip button.gray:not(.free){border-left-color:#788290!important}
+#pm .gdTape .pmStrip button.gold:not(.free){border-left-color:#b78633!important}
+.staffDesk header:has(#hdAccount){padding:9px 2.6%;min-height:62px}
+.staffDesk #hdAccount select,.staffDesk #hdAccount button{padding:7px 10px}
+@media(min-width:761px){
+ .staffDesk main:has(#pm) .fast{width:94.8%;max-width:none;margin-top:10px;gap:5px}
+ .staffDesk main:has(#pm) .fast button{font-size:13px;padding:7px 10px;min-height:36px}
+ .staffDesk main:has(#pm) .fast svg{width:16px;height:16px}
+}
+
+#pm .hdTop:has(>div[hidden]:only-child){display:none}
+.gdCompare{display:flex;gap:12px;padding:30px 8px 12px;margin-bottom:12px;overflow-x:auto}
+.gdAxis{display:flex;height:160px;flex-direction:column;justify-content:space-between;font-size:12px;color:#566477}
+.gdColumns{position:relative;display:flex;flex:1;background:repeating-linear-gradient(#e8edf0,#e8edf0 1px,transparent 1px,transparent 40px);background-size:100% 160px;background-repeat:no-repeat}
+.gdColumns:before{content:'';position:absolute;top:var(--origin);height:1px;width:100%;background:#adb9c2}
+.gdColumn{min-width:22px;flex:1;text-align:center;color:#465669}
+.gdColumn>div{position:relative;max-width:90px;height:160px;width:92%;margin:auto}
+.gdColumn i{width:43%;position:absolute;border-radius:3px 3px 0 0}
+.gdColumn .now{left:4%;background:#21846c}
+.gdColumn .prior{right:4%;background:#a5b4c3}
+.gdColumn small{font-size:11px}
+.gdColumn span{display:none;position:absolute;left:0;top:-30px;background:#293747;color:white;border-radius:7px;padding:7px 12px;font-size:13px;z-index:1}
+.gdColumn:is(:hover,:focus) span{display:block}
+.gdColumn:is(:hover,:focus){background:#36536212}
+#pm details summary{cursor:pointer;font-weight:600;color:#7c182c;font-size:14px}

@@ -118,6 +118,15 @@ const shot=(p,n)=>p.screenshot({path:path.join(os.tmpdir(),'gd-ops-'+n+'.png')})
   assert.equal((await state(second,'002')).value.inventory.length,3)
   assert.equal((await request(second,'property',null,'001')).status,401)
   assert.equal((await request(second,'team',{action:'hotel',name:'Denied',rooms:['1']},'002')).status,403)
+  const sites=await (await request(cookie,'maintenance')).json()
+  assert.equal(sites.length,2)
+  assert.equal((await (await request(second,'maintenance',null,'002')).json()).length,1)
+  const item={room:'Loft',task:'Inspect pipe',start:'2036-05-02',end:'2036-05-05',owner:'Jo',block:true,done:false,note:'Test'}
+  const update={site:'002',revision:sites[1].revision,item,idx:0}
+  assert.equal((await request(second,'maintenance',update,'002')).status,403)
+  assert.equal((await request(cookie,'maintenance',update)).status,200)
+  assert.equal((await state(cookie,'002')).value.work[0].task,item.task)
+  assert.equal((await request(cookie,'maintenance',update)).status,400)
   const front=await account('001','desk1','Front desk',['book','clean','folio'])
   const change=async(c,edit)=>{
    const data=await state(c)
@@ -125,6 +134,8 @@ const shot=(p,n)=>p.screenshot({path:path.join(os.tmpdir(),'gd-ops-'+n+'.png')})
    return (await request(c,'property',{...data,calendarRevision:0})).status
   }
   assert.equal(await change(front,v=>v.plans[0].base=20),403)
+  for(const field of ['taxes','promos','profiles','sales'])assert.equal(await change(front,v=>v[field]=[]),403)
+  assert.equal((await request(front,'maintenance')).status,403)
   assert.equal(await change(front,v=>v.stays[0].prices[0]=20),400)
   const entry={type:'Payment',amount:-1000,memo:'Test receipt',day}
   assert.equal(await change(front,v=>v.stays[0].items.push(entry)),200)

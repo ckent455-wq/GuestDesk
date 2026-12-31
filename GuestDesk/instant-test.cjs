@@ -120,6 +120,7 @@ async function waitForState(state){
   assert.equal(messages().length,3)
   await require('./test-login.cjs')(base,dir,p)
   await p.reload()
+ await p.locator('#shortcuts').getByRole('button',{name:'Today',exact:true}).click()
   await p.waitForSelector('#weeklyCard')
   await p.evaluate(()=>go(7))
   await p.click('#gmailStatus button')

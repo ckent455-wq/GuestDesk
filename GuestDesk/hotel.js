@@ -61,6 +61,7 @@ const Hotel=(()=>{
   form(u.id?'Edit employee':'New employee',`<div class="hdPair">${field('Full name','hdName',u.name)}${field('Username','hdUser',u.user,'autocomplete="off"')}</div>
    ${password(u.id?'Reset passphrase · leave blank to keep':'Passphrase · 15 characters minimum','hdPassword',!!u.id)}
    <label>Security level<select id="hdRole">${opts(Object.keys(HotelRules.presets),u.role)}</select></label>
+   ${PMS.profiles().length?`<label>Apply security profile<select id="hdProfile"><option value="">Individual permissions</option>${PMS.profiles().map((t,j)=>`<option value="${j}">${esc(t.name)}</option>`).join('')}</select></label>`:''}
    <div id="hdRights"></div>
    <label class="hdCheck"><input id="hdActive" type="checkbox" ${u.enabled?'checked':''}>Account active</label>
    <p class="pmHint">Saving signs this employee out. They can change their passphrase from their account menu.</p>`,'Save employee',async()=>{
@@ -72,6 +73,7 @@ const Hotel=(()=>{
    $('hdRights').innerHTML=Object.keys(names).filter(k=>me.owner||k!=='portfolio').map(k=>`<label class="hdCheck"><input type="checkbox" value="${k}" ${rights.includes(k)?'checked':''} ${$('hdRole').value==='Manager'&&k!=='portfolio'?'disabled':''}>${names[k]}</label>`).join('')
   }
   checks(u.rights)
+  if($('hdProfile'))$('hdProfile').onchange=e=>{const t=PMS.profiles()[e.target.value];if(t){$('hdRole').value='Custom';checks(t.rights)}}
   $('hdRole').onchange=()=>checks(HotelRules.presets[$('hdRole').value])
   $('hdRights').onchange=e=>{
    if($('hdRole').value!=='Manager')$('hdRole').value='Custom'
@@ -90,12 +92,14 @@ const Hotel=(()=>{
  }
  function shortcuts(){
   const list=[]
-  if(may('book'))list.push([0,'Tape chart'],[6,'Groups'])
+  if(may('book'))list.push([0,'Tape chart'],[6,'Groups'],[8,'Waitlist'])
+  if(may('sell'))list.push([9,'Point of sale'])
   if(may('clean'))list.push([4,'Housekeeping'])
   if(may('work'))list.push([5,'Maintenance'])
   if(may('rates'))list.push([3,'Rates'])
   if(may('folio'))list.push([2,'Folios'])
-  if(may('finance'))list.push([7,'Financials'])
+  if(may('finance'))list.push([10,'Reports'],[7,'Financials'])
+  if(manager)list.push([11,'Setup'])
   return list
  }
  function account(){
@@ -120,7 +124,18 @@ const Hotel=(()=>{
   const fast=document.querySelector('#shortcuts .fast')
   if(fast){
    fast.lastElementChild.insertAdjacentHTML('beforebegin',btn('Staff access','teamPage()',tab===16?'selected':''))
-   if(tab===15||tab===16||tab===12){
+   if(tab===15)fast.lastElementChild.insertAdjacentHTML('beforebegin','<button onclick="pairBox()">Connect phone</button><button onclick="checkRelease()">Updates</button>')
+   const nav=$('sections')
+   nav.children[15].onclick=()=>jump(0)
+   for(const [i,name] of shortcuts().filter(([k])=>[0,9,10,11,5].includes(k))){
+    const link=document.createElement('button')
+    link.innerHTML=icon(({0:15,9:6,10:10,11:11,5:12})[i])+name
+    link.className='deskJump'
+    link.style.order=i===0?-6:i===11?-1:-2
+    link.onclick=()=>jump(i)
+    nav.append(link)
+   }
+   {
     const primary=fast.children[1]
     primary.onclick=()=>jump(0)
     primary.title='Open the room tape chart'
@@ -137,6 +152,7 @@ const Hotel=(()=>{
   document.querySelector('header .pill').textContent=me.role
   $('foot').textContent='Local hotel workspace · Pilot only · Use fictional guest data'
   $('sections').innerHTML=choices.map(([i,t])=>btn(t,`jump(${i})`)).join('')+(manager?btn('Staff access','teamPage()'):'')
+  if($('calendarSide')&&tab===15)calendarInit()
   $('view').innerHTML=tab===16?'<h1>Staff access</h1>'+team():'<h1>Front desk</h1>'+propertyPage()
  }
  function house(){
@@ -213,6 +229,7 @@ const Hotel=(()=>{
  function date(d=today()){
   if(!HotelRules.validDay(d))return
   day=d
+  PMS.openDate(d)
   if($('hdDay'))$('hdDay').value=d
   if(tab===12&&me.legacy){
    cal.from=cal.to=d;cal.month=d.slice(0,7)+'-01';if($('miniMonth'))monthDraw()

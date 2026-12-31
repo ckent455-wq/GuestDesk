@@ -62,6 +62,13 @@ const staffURL='http://127.0.0.1:'+port
 const guestURL='http://'+ip+':'+guestPort
 const lan=!!ip&&iface.some(r=>r.address===ip)
 let guestListener,expireTimer,closeTimer
+const links=new Map()
+function closeBooking(key){
+ const ticket=links.get(key)
+ if(!ticket)return
+ clearTimeout(ticket.timer);links.delete(key)
+ if(!session&&guestListener&&![...links.values()].some(t=>t.wifi))endPhone()
+}
 function endPhone(){
  session=null
  lastSeen=0
@@ -69,7 +76,7 @@ function endPhone(){
  clearTimeout(closeTimer)
  // Allow the guest page one final poll to learn the link has expired.
  closeTimer=setTimeout(()=>{
-  if(!session&&guestListener){
+  if(!session&&guestListener&&![...links.values()].some(t=>t.wifi)){
    guestListener.close();guestListener.closeAllConnections();guestListener=null
   }
  },5000).unref()
@@ -100,6 +107,10 @@ function service(staff){
    const route=req.url.split('?')[0]
    if(!route.startsWith('/api/')){
     const file=route==='/'?(staff?'index.html':'phone.html'):route.slice(1)
+    if(!post&&['reserve.html','reserve.js'].includes(file)){
+     res.setHeader('Content-Type',mime[file.split('.').pop()])
+     return res.end(fs.readFileSync(path.join(__dirname,file)))
+    }
     if(post||!(staff?staffFiles:guestFiles).includes(file))return send(404)
     if(staff&&!access.valid(req)&&!['base.css','hotel-logo.png','saint-george.jpg'].includes(file)){
      if(file!=='index.html')return send(401)
@@ -115,6 +126,15 @@ function service(staff){
      return res.end(value?html.replace('<!--workspace-->',()=>'<script id="staffState" type="application/json">'+value.replaceAll('<','\\u003c')+'</script>'):html)
     }
     return res.end(fs.readFileSync(path.join(__dirname,file)))
+   }
+   if(route==='/api/booking'&&post){
+    const key=req.headers.authorization?.slice(7),ticket=links.get(key)
+    if(!ticket||ticket.wifi===staff||ticket.expires<=Date.now())return send(401)
+    const input=await read(req)
+    if(!links.has(key)||ticket.expires<=Date.now())return send(401)
+    if(++ticket.hits>100)return send(429)
+    if(paymentRisk(input))return send(422,{error:paymentWarning})
+    return operations.reserve(ticket.site,input,(code,data)=>{if(code===201)closeBooking(key);send(code,data)})
    }
    if(!staff&&!authorized(req))return send(401)
    // The v0.4 dashboard polls this after restart, before the first staff login.
@@ -132,6 +152,19 @@ function service(staff){
     if(route==='/api/rooms'&&!post){
      input.day=new URL(req.url,origin).searchParams.get('day')
      if(!require('./operations.js').validDay(input.day))return send(400)
+    }
+    if(route==='/api/booking-link'&&post){
+     if(!person.rights.includes('book'))return send(403)
+     if(input.revoke){
+      if(links.get(input.revoke)?.site===person.site)closeBooking(input.revoke)
+      return send(200,{})
+     }
+     if(links.size>=100)return send(429,{error:'Too many active links.'})
+     const wifi=input.wifi===true
+     if(wifi){if(!lan)return send(400,{error:'Connect to private Wi-Fi and restart the app.'});await openPhone()}
+     const key=randomBytes(24).toString('hex'),duration=1800000
+     links.set(key,{site:person.site,wifi,hits:0,expires:Date.now()+duration,timer:setTimeout(()=>closeBooking(key),duration).unref()})
+     return send(200,{url:(wifi?guestURL:staffURL)+'/reserve.html#'+key})
     }
     if(operations.route(person,post,route,input,send)!==false)return
     if(post&&route==='/api/workspace'){

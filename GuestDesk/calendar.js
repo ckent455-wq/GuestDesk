@@ -45,9 +45,9 @@ function overviewDate(){
 }
 function dateOverview(){
  return `<section class="card" id="dateOverview">
- <div class="row"><span class="pill">${usingReport()?'Saved calendar':'Demo reservations'}</span>
+ <div class="row"><span class="pill">${PMS.calendarRows()?'Front desk & imports':'Demo reservations'}</span>
  ${deskServer?'<button class="right" onclick="weeklyNotes(cal.from)">Edit daily notes</button>':''}
- <button onclick="cal.group=0;cal.query='';go(13)">Full calendar</button>
+ <button onclick="Hotel.jump(0)">Tape chart</button><button onclick="cal.group=0;cal.query='';go(13)">Full calendar</button>
  <button onclick="if(prep)setPrepDate(cal.from);go(12);if(!prep){$('hkDay').value=cal.from;hkDraw()}">Housekeeping</button></div>
  <div id="dateNotes"></div><div id="calList" aria-live="polite"></div></section>`
 }
@@ -66,7 +66,7 @@ function calMove(amount){
  monthDraw()
 }
 function monthDraw(){
- const m=new Date(cal.month+'T12:00'),n=new Date(m.getFullYear(),m.getMonth()+1,0).getDate(),records=tab===15?PMS.month():calendarData()
+ const m=new Date(cal.month+'T12:00'),n=new Date(m.getFullYear(),m.getMonth()+1,0).getDate(),records=tab===15?PMS.month():PMS.calendarRows()||calendarData()
  const caption=m.toLocaleDateString('en-US',{month:'long',year:'numeric'})
  let html='<div class="monthTop"><button aria-label="Previous month" onclick="calMove(-1)">‹</button><strong>'+caption+'</strong><button aria-label="Next month" onclick="calMove(1)">›</button></div><div class="daysGrid">'
  html+=Array.from('SMTWTFS').map(s=>'<span>'+s+'</span>').join('')+'<i></i>'.repeat(m.getDay())
@@ -91,7 +91,7 @@ function calendarInit(){
  if(tab===0){dateNotes();$('sections').scrollTop=0}
 }
 function calendarPage(){
- return `<div class="row calendarActions"><span class="pill">${usingReport()?'Saved calendar':'Demo reservations'}</span>
+ return `<div class="row calendarActions"><button class="primary" onclick="Hotel.jump(0)">Tape chart</button><span class="pill">${PMS.calendarRows()?'Front desk & imports':'Demo reservations'}</span>
  ${prep?`<button onclick="cal.demo=!cal.demo;cal.group=0;render()">${usingReport()?'View demo':'View import'}</button>`:''}
  <button class="right" onclick="overviewGroup=1;go(0)">Overview & arrivals</button><button onclick="if(prep)setPrepDate(cal.from);go(12);if(!prep){$('hkDay').value=cal.from;hkDraw()}">Housekeeping & upload</button><button onclick="window.print()">Print list</button></div>
  ${usingReport()?savedSummary():''}<div id="mobileMonth"></div>
@@ -112,7 +112,7 @@ function dateInput(first){
 function drawCalendar(){
  const overview=tab===0,group=overview?overviewGroup:cal.group
  if(!overview){$('calFrom').value=cal.from;$('calTo').value=cal.to}
- const records=calendarData(),between=d=>d>=cal.from&&d<=cal.to
+ const records=PMS.calendarRows()||calendarData(),between=d=>d>=cal.from&&d<=cal.to
  const found=records.filter(r=>r.from<=cal.to&&r.to>=cal.from&&(overview||[r.guest,r.room,r.reference,r.unitType,r.rate,r.pack,r.notes,...r.requests].join(' ').toLowerCase().includes(cal.query.trim().toLowerCase())))
  const groups=['All stays','Arrivals','Stayovers','Departures','Packages & notes']
  const list=found.map(r=>{
@@ -124,7 +124,7 @@ function drawCalendar(){
  const range=fmt(cal.from)+(cal.from===cal.to?'':' – '+fmt(cal.to))
  const badges=['','Arrival','Stayover','Departure']
  $('calList').innerHTML=`<div class="calStats">${groups.map((name,i)=>`<button data-stay-filter="${i}" aria-pressed="${i===group}" onclick="${overview?'overviewGroup':'cal.group'}=${i};drawCalendar()"><b>${list.filter(x=>x.flags[i]).length}</b>${name}</button>`).join('')}</div>
- <h2>${overview?(group===1?'Incoming reservations':groups[group]):range}</h2><small>${visible.length} reservations · ${overview?overviewDate():groups[group]} · ${usingReport()?'Saved calendar':'Demo data'}${cal.from!==cal.to?' · A stay may span several categories.':''}</small>
+ <h2>${overview?(group===1?'Incoming reservations':groups[group]):range}</h2><small>${visible.length} reservations · ${overview?overviewDate():groups[group]} · ${PMS.calendarRows()?'Front desk & imports':'Demo data'}${cal.from!==cal.to?' · A stay may span several categories.':''}</small>
  ${usingReport()&&records.some(r=>r.partial)?'<p class="muted">Incomplete stays appear only on the known arrival or service day.</p>':''}
  ${visible.map(({r,flags})=>{
  const overlap=r.room&&!r.partial&&r.start<r.end&&records.some(o=>o!==r&&!o.partial&&o.start<o.end&&o.room===r.room&&o.start<r.end&&r.start<o.end&&o.start<=cal.to&&r.start<=cal.to&&o.end>cal.from&&r.end>cal.from)
@@ -134,10 +134,10 @@ function drawCalendar(){
  ${status.map(t=>'<span class="pill '+(t==='Arrival'?'green':t==='Departure'?'warm':'')+'">'+t+'</span>').join(' ')||'<small>Verify dates</small>'}
  ${r.booked?'<p>'+(r.estimated?'Estimated booking date · ':'Booked · ')+esc(fmt(r.booked))+'</p>':''}
  ${r.status?'<p>'+esc(r.status)+'</p>':''}</div>
- <div>${usingReport()&&cal.from===cal.to?'<span class="pill '+(r.checked.includes(cal.from)?'green':'warm')+'">'+(r.checked.includes(cal.from)?'Prep complete':'Prep unchecked')+'</span><br>':''}<b>${esc(r.rate||'Rate missing')}</b>${r.pack?'<p>Package · '+esc(r.pack)+(packageReady(r,r.pack)?' · Prepared':'')+'</p>':''}
+ <div>${r.checked&&usingReport()&&cal.from===cal.to?'<span class="pill '+(r.checked.includes(cal.from)?'green':'warm')+'">'+(r.checked.includes(cal.from)?'Prep complete':'Prep unchecked')+'</span><br>':''}<b>${esc(r.rate||'Rate missing')}</b>${r.pack?'<p>Package · '+esc(r.pack)+(packageReady(r,r.pack)?' · Prepared':'')+'</p>':''}
  ${r.requests.map(t=>'<p>'+esc(t)+'</p>').join('')}
  ${r.notes?'<p class="calNotes">'+esc(r.notes)+'</p>':!r.pack&&!r.requests.length?'<small> No notes or extras recorded</small>':''}
- ${!usingReport()?`<div><button class="link" onclick="contact(${r.contact})">Profile</button> <button class="link" onclick="edit(${r.id})">Edit stay</button></div>`:''}</div></article>`
+ ${r.deskIndex!==undefined?`<div><button class="link" onclick="PMS.openStay(${r.deskIndex})">Manage reservation</button></div>`:!usingReport()?`<div><button class="link" onclick="contact(${r.contact})">Profile</button> <button class="link" onclick="edit(${r.id})">Edit stay</button></div>`:''}</div></article>`
  }).join('')||(overview&&group===1?'<p class="item">No arrivals recorded for these dates. <button class="link" onclick="overviewGroup=0;drawCalendar()">View all stays</button></p>':'<p class="item">No matching stays in this data source. Check your dates and filters.</p>')}`
 }
 matchMedia('(max-width:760px)').addEventListener('change',()=>{if($('miniMonth'))calendarInit()})

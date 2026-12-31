@@ -69,6 +69,7 @@ const server=spawn(process.argv[2]?path.join(cwd,'runtime/node.exe'):process.exe
  await save()
  await p.goto(base)
  await p.reload()
+ await p.locator('#shortcuts').getByRole('button',{name:'Today',exact:true}).click()
  await p.waitForSelector('#registry .card')
  assert.match(await p.innerText('#registry'),/Anniversary/)
  await nav(10)

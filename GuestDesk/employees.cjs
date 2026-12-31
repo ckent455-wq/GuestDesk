@@ -24,7 +24,7 @@ function employees(db,legacy){
  const owner={id:'owner',site:primary,user:'manager',name:'Property manager',role:'Manager',rights:Object.keys(rights),enabled:true}
  const members=site=>db.prepare("SELECT unseal('employee',payload) p FROM employees WHERE site=?").all(site).map(r=>JSON.parse(r.p))
  const find=(site,user)=>site===primary&&user===owner.user?owner:members(site).find(x=>x.user===user)
- const publicUser=({verifier,...u})=>u
+ const publicUser=({verifier,...u})=>u.role==='Manager'?{...u,rights:[...new Set([...u.rights,...presets.Manager])]}:u
  function profile(u,site){
   if(u.id!=='owner'&&site!==u.site)return null
   const hotels=sites().filter(h=>u.id==='owner'||h.code===site),hotel=hotels.find(h=>h.code===site)

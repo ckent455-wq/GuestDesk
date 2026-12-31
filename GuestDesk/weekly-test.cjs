@@ -29,6 +29,7 @@ async function test(){
   p.on('pageerror',error=>{throw error})
   await require('./test-login.cjs')(base,dir,p)
   await p.goto(base)
+  await p.locator('#shortcuts').getByRole('button',{name:'Today',exact:true}).click()
   const click=name=>p.getByRole('button',{name,exact:true}).click()
   const save=async()=>{await p.click('#weeklyForm button.primary');await p.waitForSelector('#modal',{state:'hidden'})}
   await click('Email settings')
@@ -63,6 +64,7 @@ async function test(){
   q.setDefaultTimeout(5000)
   await require('./test-login.cjs')(base,dir,q)
   await q.goto(base)
+  await q.locator('#shortcuts').getByRole('button',{name:'Today',exact:true}).click()
   await q.getByText('test@example.invalid').waitFor()
   await q.getByText('Preview week',{exact:true}).click()
   const text=await q.innerText('#body pre')

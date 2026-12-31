@@ -65,6 +65,8 @@ async function stop(){if(server&&server.exitCode===null){const done=new Promise(
  await submit()
  assert.deepEqual((await state()).value.roomTypes,{})
  assert.deepEqual(await p.evaluate(()=>[26,27].map(n=>conflicts(Array.from({length:n},(_,id)=>({room:0,id,start:today(),end:add(today(),1)})),today()).length)),[0,1])
+ assert.equal(await p.inputValue('[aria-label="Front desk date"]'),await p.evaluate(()=>cal.from))
+ await p.evaluate(()=>PMS.today())
  await click('+ Reservation')
  await p.fill('#pmGuest','Casey Example')
  await submit()

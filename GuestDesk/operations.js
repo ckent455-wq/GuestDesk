@@ -2,8 +2,8 @@
 // Shared rules for the staff interface and the authoritative Windows service.
 const HotelRules=(()=>{
  const primary='001'
- const rights={book:'Manage reservations and groups',clean:'Update room readiness',work:'Manage maintenance blocks',rates:'Set prices and sales rules',folio:'Post charges, payments and reversals',finance:'Read financial reports and export CSV',portfolio:'Housekeeping across all properties'}
- const presets={Manager:['book','clean','work','rates','folio','finance'],'Front desk':['book','clean','folio'],Housekeeping:['clean'],Maintenance:['work'],Accounting:['finance'],Custom:[]}
+ const rights={sell:'Record POS sales and gift cards',book:'Manage reservations and groups',clean:'Update room readiness',work:'Manage maintenance blocks',rates:'Set prices and sales rules',folio:'Post charges, payments and reversals',finance:'Read financial reports and export CSV',portfolio:'Housekeeping across all properties'}
+ const presets={Manager:['sell','book','clean','work','rates','folio','finance'],'Front desk':['sell','book','clean','folio'],Housekeeping:['clean'],Maintenance:['work'],Accounting:['finance'],Custom:[]}
  const states=['Unchecked','Dirty','Cleaning','Clean','Inspected']
  const validDay=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d
  const shift=(d,i)=>new Date(Date.parse(d)+i*86400000).toISOString().slice(0,10)
@@ -49,11 +49,30 @@ const HotelRules=(()=>{
  }
  function quote(plan,a,b){
   const len=(Date.parse(b)-Date.parse(a))/86400000
-  if(!(len>=1&&len<=365)||!plan||plan.stop||len<plan.min||plan.start&&a<plan.start||plan.end&&b>plan.end)return null
+  if(!(len>=1&&len<=365)||!plan||plan.stop||len<plan.min||len>(plan.max||365)||plan.arrivals&&!plan.arrivals.includes(new Date(a).getUTCDay())||plan.start&&a<plan.start||plan.end&&b>plan.end)return null
   return Array.from({length:len},(_,i)=>{
    const d=shift(a,i)
    return plan.special?.[d]?.price??([5,6].includes(new Date(d).getUTCDay())?plan.weekend:plan.base)
   })
+ }
+ function tax(db,scope,n){
+  return (db.taxes||[]).reduce((s,t)=>s+(t.active&&(t.scope===scope||t.scope==='Both')?Math.round(n*t.points/10000):0),0)
+ }
+ function offer(db,site,plan,stay,online=false){
+  const {start:a,end:b,room,party}=stay
+  const base=quote(plan,a,b)
+  if(!base||online&&!plan.online||!Number.isInteger(party)||party<1||party>(plan.limit||99)||plan.kind&&plan.kind!==roomType(db,site,room))return null
+  const code=String(stay.code||'').trim().toUpperCase()
+  const promo=code&&(db.promos||[]).find(t=>t.code===code&&t.active&&(!t.start||a>=t.start)&&(!t.end||b<=t.end)&&base.length>=t.min&&(!t.plan||t.plan===plan.name))
+  if(code&&!promo)return null
+  const prices=base.map((n,i)=>{
+   const price=n+(i===0&&plan.style==='Package'?plan.extra:0)
+   return Math.max(0,price-(!promo?0:promo.percent?Math.round(price*promo.amount/10000):promo.amount))
+  })
+  return {plan:plan.name,code,prices,roomTaxes:prices.map(n=>tax(db,'Room',n)),includes:plan.includes||'',policy:plan.policy||db.settings?.policies||''}
+ }
+ function giftBalance(sales,ref){
+  return sales.reduce((n,x)=>n+(x.kind==='Gift card'&&x.ref===ref?x.amount:0)-(x.tender==='Gift card'&&x.ref===ref?x.amount+x.tax:0),0)
  }
  const active=r=>['Reserved','In house'].includes(r.status)
  function imports(db,calendar){
@@ -80,7 +99,7 @@ const HotelRules=(()=>{
    return {room,state,owner,events,roomType:roomType(db,site,room),floor:floorOf(site,room)}
   })
  }
- return {primary,rights,presets,states,validDay,shift,today,initial,inventoryOk,status,mark,quote,active,imports,schedule,
+ return {primary,rights,presets,states,validDay,shift,today,initial,inventoryOk,status,mark,quote,offer,tax,giftBalance,active,imports,schedule,
   rooms,floors,roomType,floorOf,placeholders,inventoryFor}
 })()
 if(typeof module!=='undefined')module.exports=HotelRules
