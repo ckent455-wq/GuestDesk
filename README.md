@@ -1,10 +1,21 @@
-# GuestDesk 0.6.0
+# GuestDesk 0.7.2
 
 [![Latest version](https://img.shields.io/github/v/release/ckent455-wq/GuestDesk)](https://github.com/ckent455-wq/GuestDesk/releases/latest) · [Download latest release](https://github.com/ckent455-wq/GuestDesk/releases/latest)
 
 A Windows x64 test build for guest service and housekeeping. This independent pilot uses fictional stays. It is not a production front desk, reservation system or official hotel channel.
 
-## Getting started in 0.6.0
+## Front desk pilot in 0.7.0
+
+Use fictional data. Choose **Front desk** in the shortcut bar. The hotel has **26 rooms**. The initial room numbers 101–126 are temporary until the floor plan is available. Under **Room setup**, paste room numbers or names, one per line or separated by commas. Check the live count before saving. Imported stays with unmatched rooms still count toward capacity. **Rates** starts with a sample USD plan. Set nightly and Friday/Saturday prices, a minimum stay, optional stay window and sales status. Saved quotes are retained. Moving dates requires a new quote.
+
+* **Room calendar** shows 14 nights. Pick a free night or drag a reservation to review a move. Departure day is available for another booking. Overlapping reservations and out-of-order rooms are excluded from room choices.
+* **Reservations** includes saved report stays. Check **Review** for incomplete dates, unknown rooms, conflicts and missing source stays. A partial report holds only the reported night. Choose **Set local rate & manage** to confirm dates and create a priced local copy. A changed room or dates on a later import may appear separately. Review the copy and cancel obsolete reservations manually.
+* **Housekeeping** records current readiness and assignments. Mark a room clean or inspected before checking in. Checkout marks it dirty. Early checkout releases unused nights with a one-night minimum. **Maintenance** tracks work orders. Out-of-order blocks end on the return date or when resolved.
+* **Folios** lists room charges and manual entries. Record taxes, payments, refunds or adjustments, reverse mistakes and print a statement. Taxes are manual. Balances include all quoted nights. Payments are bookkeeping entries only.
+
+Front desk records use a separate encrypted store in the Windows staff database. Resetting demo data or clearing a report leaves these records intact. They do not update the original report, overview, directory, email jobs or external booking channels. The file preview uses unencrypted browser storage for fictional data only.
+
+## Getting started
 
 Choose **Start tour** on your first visit. Follow the highlighted buttons to see arrivals, packages, alerts and housekeeping. The tour lets you practice choosing **Upload report** without opening a file. Choose **Tutorials** in the staff menu to replay the tour or search for a task.
 
@@ -12,7 +23,7 @@ In **Alerts**, choose **Booked packages** or **Short notice** to filter the list
 
 ## Staff access and data protection
 
-On first run, open **%LOCALAPPDATA%\\GuestDeskPilot\\staff-setup.txt** on the Windows computer and enter its code in GuestDesk. Create a unique staff passphrase of 15 or more characters and save it in a password manager. The code expires at setup. There is one shared staff login and no online password reset. Use **Lock** when leaving the desk. Background mail continues during lock. Staff sessions expire after 15 minutes of inactivity or eight hours.
+Open **GuestDesk Pilot** from the desktop. The Windows launcher verifies the initial setup automatically. Choose a unique staff passphrase of 15 or more characters, save it in a password manager and select **Open front desk**. If you opened a browser bookmark first, reopen the desktop shortcut. For manual setup, choose **Use a setup code instead** and use the one-time code in **%LOCALAPPDATA%/GuestDeskPilot/staff-setup.txt**. The file is removed after setup. There is one shared staff login and no online password reset. Use **Lock** when leaving the desk. Background mail continues during lock. Staff sessions expire after 15 minutes of inactivity or eight hours.
 
 GuestDesk encrypts calendar and guest directory payloads, staff workspace content, mail settings, parsed Gmail records, shift notes and request text with AES-256-GCM. A Windows current-user DPAPI key protects the data key. The first secure start migrates existing fields. Older builds cannot read these fields. App-generated SQLite backups from then on retain encryption. Recovery needs the original Windows user profile and machine. Timestamps, counts, status fields and other metadata remain visible. Earlier backups, source reports, file previews, printed materials, clipboard, emails and browser history are outside this protection. Do not rely on encryption against malware running under the same Windows account.
 
@@ -20,7 +31,7 @@ Never collect payment credentials, card numbers, verification codes or bank deta
 
 ## Try a phone and computer
 
-1. Download **GuestDesk-Setup-v0.6.0-Windows-x64.exe** from [Releases](https://github.com/ckent455-wq/GuestDesk/releases/latest). Close any older GuestDesk server window. Run the EXE on Windows 10/11 x64 with .NET Framework 4.8. It installs under your local Windows account and opens the staff dashboard. Keep the console window open. Use the **GuestDesk Pilot** desktop shortcut to reopen it.
+1. Download **GuestDesk-Setup-v0.7.2-Windows-x64.exe** from [Releases](https://github.com/ckent455-wq/GuestDesk/releases/latest). Close any older GuestDesk server window. Run the EXE on Windows 10/11 x64 with .NET Framework 4.8. It installs under your local Windows account and opens the staff dashboard. Keep the console window open. Use the **GuestDesk Pilot** desktop shortcut to reopen it.
 2. Use a trusted home Wi-Fi network. Put the phone on the same Wi-Fi as the computer. On the computer choose **Connect phone**, then **Create QR code**. Scan it with the phone camera. The phone needs only a browser.
 3. On the phone select **Request service**, **Extra towels**, then **Send to desk**. The connected requests section on the computer refreshes every few seconds. Choose **Reply / update**, enter a reply and change the status. Keep the guest tab open to see the response.
 4. Use **Connect phone → End link** after the test. Close the server window to stop. The guest link expires after eight hours or a restart. A new link starts a separate test stay. Anyone with a link can see its requests.

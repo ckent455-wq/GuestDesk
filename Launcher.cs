@@ -95,9 +95,26 @@ class GuestDesk {
             using(var reader=new StreamReader(response.GetResponseStream()))return reader.ReadToEnd();
         }catch{return "";}
     }
+    // Only the Windows launcher reads the setup file. Sign a short-lived,
+    // single-use invitation instead of putting the setup code in a URL.
+    static string LaunchUrl(){
+        string file=Path.Combine(home,"staff-setup.txt");
+        if(!File.Exists(file))return url;
+        try{
+            string code=File.ReadAllText(file).Trim();
+            if(!Regex.IsMatch(code,@"^(?:[a-f0-9]{4}-){4}[a-f0-9]{4}$"))return url;
+            long seconds=(DateTime.UtcNow.Ticks-621355968000000000L)/TimeSpan.TicksPerSecond;
+            string claim=seconds.ToString(System.Globalization.CultureInfo.InvariantCulture)+"."+Guid.NewGuid().ToString("N");
+            var ascii=System.Text.Encoding.ASCII;
+            using(var mac=new HMACSHA256(ascii.GetBytes(code))){
+                byte[] digest=mac.ComputeHash(ascii.GetBytes("GuestDesk setup "+url+claim));
+                return url+"#setup="+claim+"."+BitConverter.ToString(digest).Replace("-","").ToLowerInvariant();
+            }
+        }catch(IOException){return url;}catch(UnauthorizedAccessException){return url;}
+    }
     static void Open(){
         Log("Open "+url+" in your browser. Leave this window open while using GuestDesk.");
-        if(!test)try{Process.Start(new ProcessStartInfo(url){UseShellExecute=true});}catch{Log("Please open the address above manually.");}
+        if(!test)try{Process.Start(new ProcessStartInfo(LaunchUrl()){UseShellExecute=true});}catch{Log("Please open the address above manually.");}
     }
     static void Run(){
         Directory.CreateDirectory(app);

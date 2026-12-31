@@ -1,0 +1,58 @@
+#pm{min-width:0;color:#24282f;--line:#e2e4e7}
+.pmBar,.pmTabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.pmBar>:first-child{margin-right:auto}
+#pm .pmBar input,#pm .pmBar select{display:inline-block;width:auto;margin:0;max-width:100%;padding:8px}
+#pm .pmBar label{margin:0}
+.pmStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:18px 0}
+.pmStats button{text-align:left;color:#5e6570;font-size:13px;font-weight:500;background:white;border:1px solid var(--line);padding:13px;border-radius:12px;overflow-wrap:anywhere}
+.pmStats strong{display:block;font-size:22px;color:#222b35;font-weight:650}
+.pmStats button:hover{border-color:var(--hotel-red)}
+.pmTabs{gap:2px;border-bottom:1px solid #d4d5d6;margin-bottom:0}
+.pmTabs button{background:transparent;border:0;border-radius:0;border-bottom:3px solid transparent;padding:10px 12px;font-size:14px;color:#545962}
+.pmTabs button.chosen,.pmTabs button:hover{border-color:var(--hotel-red);color:var(--hotel-red)}
+.pmPanel{background:#fff;border-radius:0 0 12px 12px;padding:8px 16px 14px;box-shadow:0 2px 7px #1824300a}
+.pmHint,.pmEmpty{font-size:13px;color:#656b73;margin:12px 0 0}
+.pmEmpty{padding:32px;text-align:center}
+.pmScroll{overflow:auto;max-height:65vh}
+.pmScroll table{width:100%;font-size:14px;margin:0;border-collapse:collapse}
+.pmScroll :is(td,th){white-space:nowrap;text-align:left;padding:10px;border-bottom:1px solid #e3e6e8}
+.pmScroll th{position:sticky;top:0;background:#f6f7f8;z-index:1}
+.pmTag{display:inline-block;border-radius:6px;font-weight:600;font-size:12px;padding:4px 7px}
+.pmTag,.pmStrip .blue{color:#184c83;background:#deedff}
+#pm .green,.pmTag.green{color:#106249;background:#d7f3e8}
+#pm .gold,.pmTag.gold{color:#82521b;background:#fff0cd}
+#pm .gray,.pmTag.gray{color:#434a53;background:#e5e7ec}
+#pm .red,.pmTag.red,.pmAlert{background:#ffe5e6;color:#992431}
+.pmAlert{padding:10px;width:100%;text-align:left}
+.pmStrip{display:grid;grid-template-columns:90px repeat(14,minmax(85px,1fr));min-width:1280px;border-bottom:1px solid #e9ebee}
+.pmStrip>*{display:block;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:600;padding:6px;min-width:0}
+.pmStrip>:first-child{position:sticky;left:0;z-index:1;background:#f6f7fa;border:0;margin:0;border-radius:0}
+.pmStrip small,.pmStrip b{display:block}
+.pmStrip small{font-weight:400;color:#606873}
+.pmStrip button:not(:first-child){border:0;margin:5px 2px;border-radius:6px}
+.pmStrip button.free{color:transparent;background:#fafbfc}
+.pmStrip button:hover,.pmStrip button:focus-visible{box-shadow:inset 0 0 0 2px #a01022}
+.pmStrip button.free:hover,.pmStrip button.free:focus-visible{color:#a01022;background:#fff2f3}
+.pmHead{position:sticky;top:0;z-index:2;background:#f6f7fa;color:#535b66}
+.pmHead b{font-size:16px;color:#262c36}
+.pmForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pmForm label{margin:0;min-width:0}
+.pmForm :is(input,select,textarea){display:block;width:100%;margin:5px 0 0}
+.pmForm :is(p,#pmQuote),.pmForm label:only-child,.pmForm label:has(#pmNote){grid-column:1/-1}
+#pmQuote{background:#f2f5f7;padding:12px;border-radius:8px}
+#pmError{color:#a01022}
+@media(max-width:600px){.pmForm{grid-template-columns:1fr}.pmPanel{padding:6px}.pmTabs button{padding:8px}.pmStats strong{font-size:18px}}
+@media print{
+ body:has(.pmReceipt) > :not(dialog),dialog:has(.pmReceipt) button{display:none!important}
+ dialog:has(.pmReceipt),.pmReceipt .pmScroll{position:static!important;overflow:visible!important;max-height:none!important;width:100%!important;max-width:none!important;box-shadow:none!important}
+ dialog:has(.pmReceipt)::backdrop{background:white}
+ .pmReceipt td{white-space:normal;overflow-wrap:anywhere}
+}
+.pmSetup{grid-column:1/-1}
+.pmSetup .pmBar{margin-top:0}
+.pmSetup textarea{padding:12px;font:inherit;line-height:1.6;border:1px solid #c9cdd2;resize:vertical;border-radius:9px}
+.pmSetup details{margin-top:16px;border-top:1px solid #e4e5e6;padding-top:14px}
+.pmSetup summary{cursor:pointer;color:#891125;font-weight:600}
+.pmSequence{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+#pmTotal{color:#125a49;background:#e1f4ed;border-radius:6px;padding:4px 9px;font-size:13px}
+#pmError{overflow-wrap:anywhere}

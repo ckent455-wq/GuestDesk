@@ -48,12 +48,12 @@ function hkDraw(){
   if(![r.room||'Unassigned',guest,nameOf(r),rateText(r),pack,r.notes,...requests.map(x=>x[2]+' '+meta(x).decision)].join(' ').toLowerCase().includes(q))continue
   rows.push({r,state,guest,pack,requests})
  }
- rows.sort((a,b)=>(a.r.room||999)-(b.r.room||999)||a.r.start.localeCompare(b.r.start))
+ rows.sort((a,b)=>String(a.r.room||'\uffff').localeCompare(String(b.r.room||'\uffff'),'en',{numeric:true})||a.r.start.localeCompare(b.r.start))
  const conflictsToday=conflicts(data.stays,day).filter(c=>c.start===day)
  result.innerHTML=`<div class="eyebrow">The Saint George Hotel · Housekeeping · Demo</div><h2>${fmt(day)} · ${rows.length} ${rows.length===1?"stay":"stays"}</h2>
  <p>${['Arrival','Stayover','Departure'].map(s=>s+'s: '+rows.filter(x=>x.state===s).length).join(' · ')}</p>
- ${conflictsToday.length?'<p class="danger">Booking conflict tonight · '+conflictsToday.map(c=>c.room?'Room '+c.room:'Over capacity').join(', ')+'</p>':''}
- ${rows.map(({r,state,guest,pack,requests})=>`<article class="hkRow item"><div><span class="pill">${state}</span><h2>${r.room?'Room '+r.room:'Unassigned'}</h2><b>${esc(guest)}</b><br><small>${nameOf(r)}<br>${datesOf(r)}</small></div>
+ ${conflictsToday.length?'<p class="danger">Booking conflict tonight · '+conflictsToday.map(c=>c.room?'Room '+esc(c.room):'Over capacity').join(', ')+'</p>':''}
+ ${rows.map(({r,state,guest,pack,requests})=>`<article class="hkRow item"><div><span class="pill">${state}</span><h2>${r.room?'Room '+esc(r.room):'Unassigned'}</h2><b>${esc(guest)}</b><br><small>${nameOf(r)}<br>${datesOf(r)}</small></div>
  <div><h3>${esc(rateText(r))}</h3>${pack?'<p>Included · '+esc(pack)+(packageReady(r,pack)?' · Prepared':'')+'</p>':''}
  ${requests.map(x=>`<p><b>${meta(x).decision}${x[3]?' · Resolved':''}</b> · ${esc(x[2])} <button class="link" onclick="thread(${data.inbox.indexOf(x)})">Review</button></p>`).join('')}
  ${!requests.length&&!pack?'<small>No package or request recorded</small>':''}</div>
@@ -91,7 +91,7 @@ function requestStay(i){
  if(typeOf(x)!==1)return ''
  const found=data.stays.find(r=>r.uid===m.stayKey)
  if(frontOnly)return found?'<p>'+nameOf(found)+' · '+esc(rateText(found))+'</p>':''
- return `<label>Housekeeping reservation<select onchange="linkRequest(${i},this.value)"><option value="">${m.stayKey&&!found?'Stay removed':'Unlinked request'}</option>${data.stays.map(r=>`<option value="${esc(r.uid)}" ${r===found?'selected':''}>${esc(data.desk.contacts[r.contact].name)} · ${nameOf(r)} · Room ${r.room||'unassigned'} · ${fmt(r.start)}</option>`).join('')}</select></label>`
+ return `<label>Housekeeping reservation<select onchange="linkRequest(${i},this.value)"><option value="">${m.stayKey&&!found?'Stay removed':'Unlinked request'}</option>${data.stays.map(r=>`<option value="${esc(r.uid)}" ${r===found?'selected':''}>${esc(data.desk.contacts[r.contact].name)} · ${nameOf(r)} · Room ${esc(r.room||'unassigned')} · ${fmt(r.start)}</option>`).join('')}</select></label>`
 }
 function linkRequest(i,key){
  meta(data.inbox[i]).stayKey=key

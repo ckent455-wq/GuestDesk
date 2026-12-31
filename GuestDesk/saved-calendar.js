@@ -33,6 +33,7 @@ async function calendarStore(value,options){
  })
 }
 async function startDesk(){
+ const propertyReady=PMS.load()
  try{
   const record=await calendarStore()
   revision=record.revision
@@ -48,6 +49,8 @@ async function startDesk(){
   warning.className='notice';warning.textContent='Saved calendar could not load. Imports are disabled. Restart GuestDesk and refresh. Only demo stays are shown.'
   document.querySelector('main').prepend(warning)
  }
+ await propertyReady
+ data.stays??=sampleStays()
  render();syncGuest()
 }
 function covers(r,day){return r.start&&r.end?r.start<=day&&day<=r.end:r.service===day}
@@ -174,7 +177,7 @@ async function receiveCalendar(version){
   revision=record.revision
   prep=record.value?{calendar:record.value.rows,saved:record.value.saved}:null
   if(prep)setPrepDate(day)
-  if([0,7,12,13].includes(tab)){
+  if([0,7,12,13,15].includes(tab)){
    const focused=document.activeElement
    const keep=focused?.id,position=focused?.selectionStart
    const filters=['prepQuery','prepRate','prepFilter'].map(id=>[id,$(id)?.value])

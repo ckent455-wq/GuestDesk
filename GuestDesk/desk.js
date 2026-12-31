@@ -157,13 +157,13 @@ function guestRows(){
  $('guestList').innerHTML=audience(+$('aud').value).map(({c,i})=>{
  const stays=staysFor(i)
  if(![c.name,c.email,...stays.map(r=>[r.room,rateText(r),r.notes,data.rates[r.rate-1]?.[2],...hkRequests(r).map(x=>x[2])].join(" "))].join(' ').toLowerCase().includes(q))return ''
- return `<div class="row item"><div><h3>${esc(c.name)}</h3><small>${esc(c.email||'Missing email')} · ${stays.length} stays</small>${stays.map(r=>`<p>Room ${r.room||'unassigned'} · ${nameOf(r)}<br><small>${datesOf(r)} · ${esc(rateText(r))}</small></p>`).join('')}</div><button onclick="contact(${i})">Profile</button></div>`
+ return `<div class="row item"><div><h3>${esc(c.name)}</h3><small>${esc(c.email||'Missing email')} · ${stays.length} stays</small>${stays.map(r=>`<p>Room ${esc(r.room||'unassigned')} · ${nameOf(r)}<br><small>${datesOf(r)} · ${esc(rateText(r))}</small></p>`).join('')}</div><button onclick="contact(${i})">Profile</button></div>`
  }).join('')||'<p>No matching guests.</p>'
 }
 function contact(i){
  const c=data.desk.contacts[i]||{name:'',email:'',phone:''}
  box('Guest profile',`<form onsubmit="event.preventDefault();storeContact(${i})"><small>Use fictional contact details only.</small>${field('Guest name','gName',c.name)}<label>Email<input id="gEmail" type="email" value="${esc(c.email)}"></label><label>Phone<input id="gPhone" type="tel" value="${esc(c.phone)}"></label><label class="taskline"><input type="checkbox" id="consent" ${c.consent?'checked':''}>Include in demo marketing audience</label><button class="primary">Save profile</button></form>
- ${staysFor(i).map(r=>`<div class="item">${nameOf(r)} · Room ${r.room||'unassigned'}<br>${datesOf(r)}<br>${esc(rateText(r))}<p><button onclick="confirmation(${r.id})">Resend preview</button> <button onclick="guestStay(${r.id})">Guest page</button></p></div>`).join('')}`)
+ ${staysFor(i).map(r=>`<div class="item">${nameOf(r)} · Room ${esc(r.room||'unassigned')}<br>${datesOf(r)}<br>${esc(rateText(r))}<p><button onclick="confirmation(${r.id})">Resend preview</button> <button onclick="guestStay(${r.id})">Guest page</button></p></div>`).join('')}`)
 }
 function storeContact(i){
  const c={name:$('gName').value.trim(),email:$('gEmail').value.trim().toLowerCase(),phone:$('gPhone').value.trim(),consent:$('consent').checked}
@@ -179,7 +179,7 @@ function confirmation(id){
 function guestStay(id){
  const r=data.stays.find(x=>x.id===id)
  activeStayKey=r.uid;activeGuest=data.desk.contacts[r.contact].name
- box('Welcome, '+activeGuest,'<p>'+datesOf(r)+' · Room '+(r.room||'unassigned')+'</p>'+phone(0))
+ box('Welcome, '+activeGuest,'<p>'+datesOf(r)+' · Room '+esc(r.room||'unassigned')+'</p>'+phone(0))
 }
 let activeGuest='Jamie Park'
 function matches(){

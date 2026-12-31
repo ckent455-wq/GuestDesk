@@ -19,6 +19,7 @@ function calendarData(imported=usingReport()){
  }))
 }
 function calSelect(day){
+ if(tab===15)return PMS.date(day)
  if(cal.mode==='range'&&!cal.anchor){
   cal.from=cal.to=cal.anchor=day
  }else{
@@ -64,7 +65,7 @@ function calMove(amount){
  monthDraw()
 }
 function monthDraw(){
- const m=new Date(cal.month+'T12:00'),n=new Date(m.getFullYear(),m.getMonth()+1,0).getDate(),records=calendarData()
+ const m=new Date(cal.month+'T12:00'),n=new Date(m.getFullYear(),m.getMonth()+1,0).getDate(),records=tab===15?PMS.month():calendarData()
  const caption=m.toLocaleDateString('en-US',{month:'long',year:'numeric'})
  let html='<div class="monthTop"><button aria-label="Previous month" onclick="calMove(-1)">‹</button><strong>'+caption+'</strong><button aria-label="Next month" onclick="calMove(1)">›</button></div><div class="daysGrid">'
  html+=Array.from('SMTWTFS').map(s=>'<span>'+s+'</span>').join('')+'<i></i>'.repeat(m.getDay())
@@ -76,6 +77,7 @@ function monthDraw(){
  html+='</div><div class="monthTop"><button onclick="cal.mode=\'day\';cal.anchor=null;calSelect(today())">Today</button><button aria-pressed="'+(cal.mode==='range')+'" onclick="cal.mode=cal.mode===\'range\'?\'day\':\'range\';cal.anchor=null;monthDraw()">Date range</button></div>'
  html+='<small>'+(cal.mode==='range'?(cal.anchor?'Select the last date':cal.from!==cal.to?'Range selected · Pick again':'Select the first date'):'• Reservation on file')+'</small>'
  $('miniMonth').innerHTML=html
+ if(tab===15)$('miniMonth').querySelector('.monthTop:last-of-type button:last-child').hidden=true
 }
 function calendarInit(){
  const side=$('calendarSide')

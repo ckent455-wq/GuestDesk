@@ -14,13 +14,14 @@ db.exec("CREATE TABLE IF NOT EXISTS requests (id INTEGER PRIMARY KEY, session TE
 db.prepare('DELETE FROM requests WHERE created<? AND (status IN (\'Completed\',\'Declined\') OR kind=\'Feedback\')').run(Date.now()-7*86400000)
 db.exec("CREATE TABLE IF NOT EXISTS calendar_store (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, payload TEXT); INSERT OR IGNORE INTO calendar_store VALUES(1,0,NULL)")
 db.exec('CREATE TABLE IF NOT EXISTS workspace (id INTEGER PRIMARY KEY, value TEXT)')
+db.exec("CREATE TABLE IF NOT EXISTS property_store (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, payload TEXT); INSERT OR IGNORE INTO property_store VALUES(1,0,NULL)")
 const access=require('./staff.cjs').staffAccess(db,dir,port)
 const {paymentRisk,paymentWarning}=require('./payment-guard.js')
 const directory=require('./directory.cjs').directory(db)
 const {applyReservation}=require('./gmail-calendar.cjs')
 const mail=require('./weekly.cjs').weekly(db,undefined,event=>applyReservation(db,directory,event))
 const guestFiles=['phone.html','payment-guard.js','phone.js','base.css','desk.css','guide.js','hotel-logo.png','saint-george.jpg']
-const staffFiles=['index.html','staff.js','booking-rules.js','directory.js','weekly.js','saved-calendar.js','calendar.js','desk.js','experience.js','import.js','housekeeping.js','xlsx.full.min.js','qr.js','live.js','sample-housekeeping.csv',...guestFiles]
+const staffFiles=['property.js','property.css','index.html','staff.js','booking-rules.js','directory.js','weekly.js','saved-calendar.js','calendar.js','desk.js','experience.js','import.js','housekeeping.js','xlsx.full.min.js','qr.js','live.js','sample-housekeeping.csv',...guestFiles]
 const mime={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',png:'image/png',jpg:'image/jpeg',csv:'text/csv'}
 const query="SELECT id,kind,unseal('requests.body',body) AS body,status,unseal('requests.reply',reply) AS reply,created FROM requests"
 let session=null,lastSeen=0
@@ -98,10 +99,10 @@ function service(staff){
    if(!route.startsWith('/api/')){
     const file=route==='/'?(staff?'index.html':'phone.html'):route.slice(1)
     if(post||!(staff?staffFiles:guestFiles).includes(file))return send(404)
-    if(staff&&!access.valid(req)&&file!=='base.css'&&file!=='hotel-logo.png'){
+    if(staff&&!access.valid(req)&&!['base.css','hotel-logo.png','saint-george.jpg'].includes(file)){
      if(file!=='index.html')return send(401)
      res.setHeader('Content-Type',mime.html)
-     return res.end(fs.readFileSync(path.join(__dirname,'lock.html'),'utf8').replace('<body ','<body data-setup="'+access.setup()+'" '))
+     return res.end(fs.readFileSync(path.join(__dirname,'lock.html'),'utf8').replace('<body ','<body data-setup="'+access.setup()+'" data-verified="'+access.enrolledBrowser(req)+'" '))
     }
     res.setHeader('Content-Type',mime[file.split('.').pop()])
     if(staff&&file==='index.html'){
@@ -114,13 +115,28 @@ function service(staff){
    if(!staff&&!authorized(req))return send(401)
    // The v0.4 dashboard polls this after restart, before the first staff login.
    if(staff&&!post&&route==='/api/upgrade'&&!access.valid(req))return send(200,{version})
-   if(staff&&route!=='/api/health'&&route!=='/api/staff/login'&&!access.valid(req))return send(401)
-   const input=post?await read(req,staff&&(route==='/api/calendar'||route==='/api/workspace')?24*1024*1024:staff&&(route==='/api/directory'||route.startsWith('/api/gmail'))?65536:8192):{}
+   if(staff&&route!=='/api/health'&&route!=='/api/staff/login'&&!(post&&route==='/api/staff/setup')&&!access.valid(req))return send(401)
+   const input=post?await read(req,staff&&(route==='/api/property'||route==='/api/calendar'||route==='/api/workspace')?24*1024*1024:staff&&(route==='/api/directory'||route.startsWith('/api/gmail'))?65536:8192):{}
    if(!staff&&!authorized(req))return send(401)
    if(staff&&post&&route.startsWith('/api/staff/'))return access.handle(req,res,route,input,send)
    if(staff&&route!=='/api/health'&&!access.valid(req))return send(401)
    if(post&&paymentRisk(route==='/api/weekly'?{from:input.from,to:input.to}:route==='/api/request'?{body:input.body}:input))return send(422,{error:paymentWarning})
    if(staff){
+    if(route==='/api/property'){
+     if(!post){
+      const row=db.prepare("SELECT revision,unseal('property_store.payload',payload) AS payload FROM property_store WHERE id=1").get()
+      return send(200,{revision:row.revision,value:JSON.parse(row.payload)})
+     }
+     const {value,revision,calendarRevision}=input
+     if(!Number.isSafeInteger(revision)||!Number.isSafeInteger(calendarRevision)||
+        !['stays','plans','work','inventory'].every(k=>Array.isArray(value?.[k]))||!value.plans.length||!value.house)return send(400)
+     const inventory=value.inventory
+     if(!inventory.length||inventory.length>300||inventory.some(n=>typeof n!=='string'||!n||n!==n.trim()||n.length>30||/[,\r\n\t]/.test(n))||
+        new Set(inventory.map(n=>n.toLowerCase())).size!==inventory.length)return send(400)
+     // An import or a second workstation must invalidate a stale availability check.
+     const result=db.prepare("UPDATE property_store SET payload=seal('property_store.payload',?),revision=revision+1 WHERE id=1 AND revision=? AND (SELECT revision FROM calendar_store WHERE id=1)=?").run(JSON.stringify(value),revision,calendarRevision)
+     return result.changes?send(200,{revision:revision+1}):send(409)
+    }
     if(post&&route==='/api/workspace'){
      if(!Array.isArray(input.stays)||!Array.isArray(input.inbox))return send(400)
      db.prepare("INSERT OR REPLACE INTO workspace VALUES(1,seal('workspace',?))").run(JSON.stringify(input))
@@ -169,7 +185,7 @@ function service(staff){
      db.prepare("UPDATE requests SET status=?,reply=seal('requests.reply',?) WHERE id=?").run(input.status,clean(input.reply,1200),input.id)
     }else if(route!=='/api/desk'||post)return send(404)
     const active=session&&session.expires>Date.now()
-    return send(200,{version,lan,calendarRevision:db.prepare('SELECT revision FROM calendar_store WHERE id=1').get().revision,url:active?guestURL+'/#'+session.key:null,expires:active?session.expires:null,online:!!active&&Date.now()-lastSeen<15000,rows:db.prepare(query+" WHERE id IN (SELECT id FROM requests ORDER BY id DESC LIMIT 100) OR (kind!='Feedback' AND status NOT IN ('Completed','Declined')) ORDER BY id DESC").all()})
+    return send(200,{version,lan,propertyRevision:db.prepare('SELECT revision FROM property_store WHERE id=1').get().revision,calendarRevision:db.prepare('SELECT revision FROM calendar_store WHERE id=1').get().revision,url:active?guestURL+'/#'+session.key:null,expires:active?session.expires:null,online:!!active&&Date.now()-lastSeen<15000,rows:db.prepare(query+" WHERE id IN (SELECT id FROM requests ORDER BY id DESC LIMIT 100) OR (kind!='Feedback' AND status NOT IN ('Completed','Declined')) ORDER BY id DESC").all()})
    }
    if(route==='/api/request'&&post){
     const text=clean(input.body,1000),key=require('node:crypto').createHash('sha256').update(clean(input.key,90)).digest('hex')

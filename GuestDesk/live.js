@@ -54,6 +54,7 @@ async function liveCall(route='desk',body){
    const previous=currentDesk
    deskProblem=false;currentDesk=d;paintLive()
    if(typeof receiveCalendar==='function')void receiveCalendar(d.calendarRevision)
+   if(typeof PMS!=='undefined')PMS.refresh(d.propertyRevision)
    if(previous&&$('wifiState')&&data.desk){
     const fresh=openPhoneRequests(d).filter(x=>x.id>(previous.rows[0]?.id||0)&&phoneAlertsEnabled(x))
     if(fresh.length)notify(fresh.length===1?'Room 104 · '+fresh[0].kind+' · '+fresh[0].body.slice(0,120):fresh.length+' new guest messages and requests · View Alerts')
